@@ -1,4 +1,15 @@
+# Python Cache
+__pycache__/
+*.py[cod]
 
-__pycashe__
+# Virtual enviroment
+.venv/
+venv/
+.env
 
+# IDE Settings
+.vscode/
+.idea/
+
+# Package Manager
 uv.lock
