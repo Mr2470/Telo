@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from datetime import datetime
@@ -128,8 +127,3 @@ def get_me(
     current_user: dict = Depends(get_current_user)
 ):
     return current_user
-
-
-    
-
-

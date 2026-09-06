@@ -1,5 +1,7 @@
 # Python Cache
 __pycache__/
+server/__pycache__/
+server/src/Telo-server/__pycache__
 *.py[cod]
 
 # Virtual enviroment
@@ -12,4 +14,4 @@ venv/
 .idea/
 
 # Package Manager
-uv.lock
+server/uv.lock
