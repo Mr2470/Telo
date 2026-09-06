@@ -1,0 +1,23 @@
+[project]
+name = "api-tutorial2"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "OHMAMMAD", email = "radinplaystore@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "fastapi>=0.141.1",
+    "passlib[bcrypt]>=1.7.4",
+    "python-jose[cryptography]>=3.5.0",
+    "uvicorn[standard]>=0.52.4",
+]
+
+[project.scripts]
+api-tutorial2 = "api_tutorial2:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
