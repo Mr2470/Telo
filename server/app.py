@@ -107,7 +107,7 @@ def get_all_users():
     return database.get_all_users()
 
 @app.delete("/users/{rowid}")
-def delete_by_rowid(rowid: int):
+def delete_user_by_rowid(rowid: int):
     database.delete_by_rowid(rowid)
 
 @app.post("/posts")
@@ -117,6 +117,10 @@ def upload_post(
 ):
     post.created_by_id = current_user["user_id"]
     database.add_post(post)
+
+@app.delete("/posts")
+def delete_post_by_rowid(rowid: int):
+    pass
 
 @app.get("/posts")
 def get_all_posts():
