@@ -1,9 +1,11 @@
 import sqlite3
 import uuid
 import datetime
+import secrets
 
 
 def create_table_users():
+    # NEEDS UPDATE
     conn = sqlite3.connect("users.db")
     c = conn.cursor()
     c.execute("""
@@ -11,13 +13,13 @@ def create_table_users():
         id text,
         username text,
         email text,
-        password text,
         created_at text
     )
     """)
     conn.close()
 
 def create_table_posts():
+    # NEEDS UPDATE
     conn = sqlite3.connect("posts.db")
     c = conn.cursor()
     c.execute("""
@@ -36,8 +38,12 @@ def add_user(user):
     c = conn.cursor()
 
     c.execute("""
-    INSERT INTO users (id, username, email, password, created_at) VALUES (?, ?, ?, ?, ?)
-    """,(str(uuid.uuid4()), user.username, user.email, user.password, datetime.datetime.now().isoformat(),)
+    INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """,(
+        user["id"], user["username"],
+        user["email"], user["password"], user["is_verified"], 
+        user["verification_expires"],
+        user["verification_code"], user["created_at"],)
     )
 
     conn.commit()
@@ -79,6 +85,22 @@ def return_by_email(email):
     conn.close()
 
     return user
+
+def verify_user_by_email(email):
+    conn = sqlite3.connect("users.db")
+    c = conn.cursor()
+    
+    c.execute("""UPDATE users
+    set is_verified = 1,
+    verification_code = NULL,
+    verification_expires = NULL
+    WHERE email = ?""", (email,))
+
+    conn.commit()
+
+    conn.close()
+
+
 
 def delete_by_rowid(rowid):
     conn = sqlite3.connect("users.db")
