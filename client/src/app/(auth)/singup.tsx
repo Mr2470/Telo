@@ -1,0 +1,171 @@
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+
+export default function Signup() {
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.logo}>logo</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.title}>Sign Up</Text>
+        <Text style={styles.subtitle}>Create your account</Text>
+        <View style={styles.inputContainer}>
+          <View style={styles.inputWrapper}>
+            <Text style={styles.label}>Username</Text>
+            <TextInput style={styles.input} placeholder="Username" />
+          </View>
+        </View>
+        <View style={styles.inputContainer}>
+          <View style={styles.inputWrapper}>
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="example@email.com"
+              keyboardType="email-address"
+            />
+          </View>
+        </View>
+        <View style={styles.inputContainer}>
+          <View style={styles.inputWrapper}>
+            <Text style={styles.label}>Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Password"
+              secureTextEntry
+            />
+          </View>
+        </View>
+        <View style={styles.inputContainer}>
+          <View style={styles.inputWrapper}>
+            <Text style={styles.label}>Confirm Password</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm password"
+              secureTextEntry
+            />
+          </View>
+        </View>
+        <Pressable style={styles.button}>
+          <Text style={styles.buttonText}>Sign Up</Text>
+        </Pressable>
+      </View>
+      <View style={styles.loginContainer}>
+        <Text>Already have an account? </Text>
+        <Pressable>
+          <Text style={styles.login}>Login</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "white",
+  },
+
+  header: {
+    height: 260,
+    backgroundColor: "#5F8EE8",
+    alignItems: "center",
+    paddingTop: 80,
+  },
+
+  logo: {
+    fontSize: 30,
+    fontWeight: "bold",
+    color: "white",
+  },
+
+  card: {
+    marginHorizontal: 30,
+    marginTop: -70,
+
+    backgroundColor: "white",
+
+    borderRadius: 8,
+
+    padding: 20,
+
+    elevation: 5,
+
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+  },
+
+  title: {
+    textAlign: "center",
+    fontSize: 24,
+    fontWeight: "600",
+  },
+
+  subtitle: {
+    textAlign: "center",
+    fontSize: 12,
+    color: "#777",
+    marginTop: 5,
+    marginBottom: 20,
+  },
+
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+
+    borderBottomWidth: 1,
+    borderBottomColor: "#ddd",
+
+    marginBottom: 15,
+  },
+
+  inputWrapper: {
+    flex: 1,
+  },
+
+  label: {
+    fontSize: 11,
+    color: "#999",
+  },
+
+  input: {
+    height: 30,
+    padding: 0,
+    fontSize: 14,
+  },
+
+  button: {
+    height: 48,
+    backgroundColor: "#407DF4",
+
+    justifyContent: "center",
+    alignItems: "center",
+
+    borderRadius: 4,
+
+    marginTop: 10,
+
+    elevation: 3,
+  },
+
+  buttonText: {
+    color: "white",
+    fontSize: 16,
+  },
+
+  loginContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+
+    marginTop: 20,
+  },
+
+  login: {
+    color: "#3274DB",
+    fontWeight: "500",
+  },
+});
