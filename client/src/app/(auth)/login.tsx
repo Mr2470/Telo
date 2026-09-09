@@ -1,6 +1,10 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import LoginVerification from "../../../script/auth/login";
 export default function LoginScreen() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -14,7 +18,12 @@ export default function LoginScreen() {
           <View style={styles.inputTextContainer}>
             <Text style={styles.label}>Username</Text>
 
-            <TextInput style={styles.input} placeholder="Test@123" />
+            <TextInput
+              style={styles.input_usr}
+              placeholder="TEst"
+              value={username}
+              onChangeText={setUsername}
+            />
           </View>
         </View>
 
@@ -23,8 +32,10 @@ export default function LoginScreen() {
             <Text style={styles.label}>Password</Text>
 
             <TextInput
-              style={styles.input}
+              style={styles.input_pass}
               placeholder="Password"
+              value={password}
+              onChangeText={setPassword}
               secureTextEntry
             />
           </View>
@@ -34,7 +45,16 @@ export default function LoginScreen() {
           <Text style={styles.forgot}>Forgot Password?</Text>
         </Pressable>
 
-        <Pressable style={styles.loginButton}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.loginButton,
+            pressed && styles.buttonPressed,
+          ]}
+          onPress={async () => {
+            const person = new LoginVerification(username, password);
+            await person.verify();
+          }}
+        >
           <Text style={styles.loginButtonText}>Log In</Text>
         </Pressable>
       </View>
@@ -122,7 +142,12 @@ const styles = StyleSheet.create({
     color: "#999",
   },
 
-  input: {
+  input_usr: {
+    height: 30,
+    padding: 0,
+    fontSize: 14,
+  },
+  input_pass: {
     height: 30,
     padding: 0,
     fontSize: 14,
@@ -162,5 +187,8 @@ const styles = StyleSheet.create({
   register: {
     color: "#3274db",
     fontWeight: "500",
+  },
+  buttonPressed: {
+    backgroundColor: "grey",
   },
 });
