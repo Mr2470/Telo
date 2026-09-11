@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import datetime
 import database
-from models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest
+from models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 import secrets
@@ -163,6 +163,31 @@ def get_all_users():
 @app.delete("/users/{rowid}")
 def delete_user_by_rowid(rowid: int):
     database.delete_by_rowid(rowid)
+
+@app.post("/messages")
+def send_message(
+    message: SendMessageRequest,
+    current_user: dict = Depends(get_current_user)
+):
+
+    message = {
+        "id": str(uuid.uuid4()),
+        "content": message.content,
+        "sender": current_user["username"],
+        "receiver": message.receiver,
+        "is_receiver_group": 0, # NEEDS CHANGING
+        "created_at": datetime.datetime.now().isoformat()
+    }
+
+    database.send_message(message)
+
+    return {"message": "Message sent successfully"}
+
+@app.get("/messages")
+def get_all_my_messages(current_user: dict = Depends(get_current_user)):
+    messages = database.return_all_messages_for(current_user["username"])
+
+    return messages
 
 @app.post("/posts")
 def upload_post(

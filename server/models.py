@@ -17,3 +17,7 @@ class UploadPostRequest(BaseModel):
 class VerifyEmailRequest(BaseModel):
     email: str
     code: str
+
+class SendMessageRequest(BaseModel):
+    receiver: str
+    content: str

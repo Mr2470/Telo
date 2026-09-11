@@ -7,7 +7,6 @@ def send_verification_email(
     recipient_email: str,
     verification_code: str
 ):
-    print("im here")
     load_dotenv()
     smtp_host = os.getenv("SMTP_HOST")
     smtp_port = int(os.getenv("SMTP_PORT", 587))
@@ -16,7 +15,6 @@ def send_verification_email(
 
     message = EmailMessage()
 
-    print(smtp_host, smtp_port, smtp_username, smtp_password)
 
     message["Subject"] = "Verify your Telo account"
     message["From"] = smtp_username

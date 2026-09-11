@@ -33,7 +33,54 @@ def create_table_posts():
     """)
     conn.close()
 
-def add_user(user):
+def create_table_messages():
+    conn = sqlite3.connect("messages.db")
+    c = conn.cursor()
+    c.execute("""
+    CREATE TABLE messages (
+        id text PRIMARY KEY UNIQUE,
+        content text,
+        sender text UNIQUE,
+        receiver text,
+        is_receiver_group integer,
+        created_at text
+    )
+    """)
+    conn.close()
+
+def send_message(message: dict):
+    conn = sqlite3.connect("messages.db")
+    c = conn.cursor()
+
+    c.execute("""
+    INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)
+    """,(
+        message["id"], message["content"],
+        message["sender"], message["receiver"], 
+        message["is_receiver_group"], 
+        message["created_at"]
+    ))
+
+    conn.commit()
+
+    conn.close()
+
+def return_all_messages_for(user_or_group_username):
+    conn = sqlite3.connect("messages.db")
+    c = conn.cursor()
+
+    c.execute("""Select rowid, * FROM messages 
+    WHERE receiver = ? OR sender = ?""", 
+    (user_or_group_username, user_or_group_username,))
+    messages = c.fetchall()
+
+    conn.close()
+
+    return messages
+    
+    
+
+def add_user(user: dict):
     conn = sqlite3.connect("users.db")
     c = conn.cursor()
 
