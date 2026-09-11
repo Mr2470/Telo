@@ -60,7 +60,7 @@ export default function LoginScreen() {
       </View>
 
       <View style={styles.registerContainer}>
-        <Text>Not a member yet? </Text>
+        <Text style={{ color: "#d9d8d6" }}>Not a member yet? </Text>
 
         <Pressable
           onPress={() => {
@@ -77,12 +77,12 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: "#101514",
   },
 
   header: {
     height: 260,
-    backgroundColor: "#5f8ee8",
+    backgroundColor: "#d9d8d6",
     alignItems: "center",
     paddingTop: 80,
   },
