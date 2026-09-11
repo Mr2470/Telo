@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import LoginVerification from "../../../script/auth/login";
 export default function LoginScreen() {
@@ -20,7 +20,7 @@ export default function LoginScreen() {
 
             <TextInput
               style={styles.input_usr}
-              placeholder="TEst"
+              placeholder="username"
               value={username}
               onChangeText={setUsername}
             />

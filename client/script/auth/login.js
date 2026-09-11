@@ -18,19 +18,7 @@ export default class LoginVerification {
       },
       body: JSON.stringify(data),
     });
-
-    // const result = await response.json();
-    // console.log("artaiscool");
-
-    // console.log(result);
-
     const text = await response.text();
-
-    console.log("response:", text);
+    // console.log("response:", text.access_token);
   }
 }
-//eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYjg4ODk4ZjktYTg1NC00ODY1LTg4ZTktMjNiNTE2ZDVkMGMxIiwidXNlcm5hbWUiOiJPSE1BTU1BRCJ9.SwSMTvBUUNwEr3cP5GgnaXe2ouedBN5
-
-// const application = new LoginVerification("radion", "234243");
-
-// application.verify();

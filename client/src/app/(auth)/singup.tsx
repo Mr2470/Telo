@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import React, { useState } from "react";
+
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import register_usr from "../../../script/auth/register";
 export default function Signup() {
@@ -71,7 +72,7 @@ export default function Signup() {
               emailaddr,
             );
 
-            await new_usr.verify();
+            await new_usr.register_usr_database();
 
             router.push("/verification");
           }}
@@ -109,7 +110,9 @@ const styles = StyleSheet.create({
   },
 
   card: {
+    // margin left margin right
     marginHorizontal: 30,
+
     marginTop: -70,
 
     backgroundColor: "white",
