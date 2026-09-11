@@ -158,6 +158,16 @@ def delete_by_rowid(rowid):
 
     conn.close()
 
+def delete_message_by_rowid(rowid):
+    conn = sqlite3.connect("messages.db")
+    c = conn.cursor()
+
+    c.execute("DELETE FROM messages WHERE rowid = ?", (rowid,))
+    conn.commit()
+
+    conn.close()
+
+
 def add_post(post):
     conn = sqlite3.connect("posts.db")
     c = conn.cursor()

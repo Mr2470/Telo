@@ -29,6 +29,10 @@ app = FastAPI()
 
 @app.post("/signup")
 def signup(user: SignupRequest):
+    user.email = user.email.lower()
+    user.username=user.username.lower()
+
+
     if database.return_by_email(user.email):
         # if return_by_email is not empty
         raise HTTPException(status_code=400, detail="Username already exists")
@@ -68,7 +72,10 @@ def signup(user: SignupRequest):
 
 @app.post("/verify-email")
 def verify_email(data: VerifyEmailRequest):
+    data.email = data.email.lower()
+
     user = database.return_by_email(data.email)
+
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -92,6 +99,7 @@ def verify_email(data: VerifyEmailRequest):
 
 @app.post("/login")
 def login(user: LoginRequest):
+    user.username = user.username.lower()
     db_user = database.return_by_username(user.username)
     print(db_user)
 
@@ -197,9 +205,9 @@ def upload_post(
     post.created_by_id = current_user["user_id"]
     database.add_post(post)
 
-@app.delete("/posts")
-def delete_post_by_rowid(rowid: int):
-    pass
+@app.delete("/messages")
+def delete_message_by_rowid(rowid: int):
+    database.delete_message_by_rowid(rowid)
 
 @app.get("/posts")
 def get_all_posts():
