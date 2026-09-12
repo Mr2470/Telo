@@ -35,11 +35,11 @@ def signup(user: SignupRequest):
 
     if database.return_by_email(user.email):
         # if return_by_email is not empty
-        raise HTTPException(status_code=400, detail="Username already exists")
+        raise HTTPException(status_code=400, detail="Email already exists")
 
     if database.return_by_username(user.username):
-        # if return_by_email is not empty
-        raise HTTPException(status_code=400, detail="Email already in use")
+        # if return_by_username is not empty
+        raise HTTPException(status_code=400, detail="Username already in use")
 
 
     # hash user's password

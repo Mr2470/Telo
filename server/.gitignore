@@ -12,3 +12,6 @@ venv/
 # IDE Settings
 .vscode/
 .idea/
+
+# Databases
+users.db
