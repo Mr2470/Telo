@@ -1,6 +1,13 @@
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import LoginVerification from "../../../script/auth/login";
 export default function LoginScreen() {
   const [username, setUsername] = useState("");
@@ -8,7 +15,11 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.logo}>LOGO</Text>
+        <Image
+          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
       </View>
 
       <View style={styles.card}>
@@ -77,26 +88,24 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#101514",
+    backgroundColor: "black",
   },
 
   header: {
     height: 260,
-    backgroundColor: "#d9d8d6",
+    backgroundColor: "black",
     alignItems: "center",
-    paddingTop: 80,
+    paddingTop: 30,
   },
 
   logo: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: "white",
-    textDecorationLine: "underline",
+    width: 200,
+    height: 200,
   },
 
   card: {
     marginHorizontal: 35,
-    marginTop: -70,
+    // marginTop: 0,
     backgroundColor: "white",
     borderRadius: 8,
     padding: 20,

@@ -10,7 +10,8 @@ export default class LoginVerification {
       password: this.password,
     };
     console.log("before response");
-
+    console.log(this.username);
+    console.log(this.password);
     const response = await fetch("http://194.48.198.64:8080/login", {
       method: "POST",
       headers: {
@@ -19,6 +20,6 @@ export default class LoginVerification {
       body: JSON.stringify(data),
     });
     const text = await response.text();
-    // console.log("response:", text.access_token);
+    console.log("response:", text);
   }
 }

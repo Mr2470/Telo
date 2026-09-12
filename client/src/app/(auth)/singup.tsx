@@ -1,7 +1,14 @@
 import { router } from "expo-router";
 import React, { useState } from "react";
 
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import register_usr from "../../../script/auth/register";
 export default function Signup() {
   const [username, setUsername] = useState("");
@@ -11,7 +18,11 @@ export default function Signup() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.logo}>logo</Text>
+        <Image
+          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
       </View>
       <View style={styles.card}>
         <Text style={styles.title}>Sign Up</Text>
@@ -93,27 +104,24 @@ export default function Signup() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#101514",
+    backgroundColor: "black",
   },
 
   header: {
     height: 260,
-    backgroundColor: "#d9d8d6",
+    backgroundColor: "black",
     alignItems: "center",
     paddingTop: 80,
   },
 
   logo: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: "white",
+    width: 200,
+    height: 200,
   },
 
   card: {
     // margin left margin right
     marginHorizontal: 30,
-
-    marginTop: -70,
 
     backgroundColor: "white",
 

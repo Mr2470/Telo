@@ -1,13 +1,24 @@
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import verify from "../../../script/auth/verify";
 export default function Verification() {
   const [code, setThisCode] = useState("");
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.logo}>logo</Text>
+        <Image
+          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
       </View>
       <View style={styles.card}>
         <View>
@@ -48,20 +59,19 @@ export default function Verification() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#101514",
+    backgroundColor: "black",
   },
 
   header: {
     height: 260,
-    backgroundColor: "#d9d8d6",
+    backgroundColor: "black",
     alignItems: "center",
     paddingTop: 80,
   },
 
   logo: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: "white",
+    width: 200,
+    height: 200,
   },
   buttonText: {
     color: "white",
@@ -70,7 +80,6 @@ const styles = StyleSheet.create({
 
   card: {
     marginHorizontal: 30,
-    marginTop: -70,
     backgroundColor: "white",
     borderRadius: 8,
     height: 327,

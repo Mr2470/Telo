@@ -1671,3 +1671,270 @@
 {"_e":"metro:client_log","_t":1789155516841,"level":"log","data":["arta is very cool"]}
 {"_e":"metro:client_log","_t":1789155517352,"level":"log","data":["STATUS:","200"]}
 {"_e":"metro:client_log","_t":1789155517357,"level":"log","data":["RESPONSE BODY:","{\"message\":\"Email verified successfully\"}"]}
+{"_e":"metro:bundling:started","_t":1789155954346,"id":"i","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789155954347,"id":"i","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789155954378,"id":"i","total":1,"ms":31.111975}
+{"_e":"root:init","_t":1789233003387,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789233003387,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789233003388,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789233003548,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789233003691,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789233003796,"plugins":[]}
+{"_e":"root:init","_t":1789233008658,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789233008658,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789233008659,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789233008820,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789233008952,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789233009045,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789233011273,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"root:init","_t":1789233140434,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789233140435,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789233140436,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789233140593,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789233140719,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789233140817,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789233143027,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"root:init","_t":1789240919602,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789240919602,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789240919603,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789240919781,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789240919935,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789240920038,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789240922294,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1789240970843,"id":"3","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789240970843,"id":"3","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789240970847,"id":"3","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789240971106,"id":"3","progress":0.010000000000000002,"total":1,"current":1}
+{"_e":"metro:bundling:progress","_t":1789240971206,"id":"3","progress":0.08650519031141869,"total":17,"current":5}
+{"_e":"metro:bundling:progress","_t":1789240971346,"id":"3","progress":0.1111111111111111,"total":21,"current":7}
+{"_e":"metro:bundling:progress","_t":1789240971446,"id":"3","progress":0.1111111111111111,"total":65,"current":12}
+{"_e":"metro:bundling:progress","_t":1789240971546,"id":"3","progress":0.1111111111111111,"total":200,"current":21}
+{"_e":"metro:bundling:progress","_t":1789240971646,"id":"3","progress":0.1111111111111111,"total":249,"current":47}
+{"_e":"metro:bundling:progress","_t":1789240971747,"id":"3","progress":0.1111111111111111,"total":264,"current":81}
+{"_e":"metro:bundling:progress","_t":1789240971848,"id":"3","progress":0.1254340277777778,"total":288,"current":102}
+{"_e":"metro:bundling:progress","_t":1789240971948,"id":"3","progress":0.18081199852082455,"total":341,"current":145}
+{"_e":"metro:bundling:progress","_t":1789240972048,"id":"3","progress":0.26753864447086806,"total":377,"current":195}
+{"_e":"metro:bundling:progress","_t":1789240972149,"id":"3","progress":0.2752719740996199,"total":446,"current":234}
+{"_e":"metro:bundling:progress","_t":1789240972249,"id":"3","progress":0.3375931509631458,"total":506,"current":294}
+{"_e":"metro:bundling:progress","_t":1789240972350,"id":"3","progress":0.3850247140417163,"total":556,"current":345}
+{"_e":"metro:bundling:progress","_t":1789240972450,"id":"3","progress":0.47190926275992445,"total":575,"current":395}
+{"_e":"metro:bundling:progress","_t":1789240972554,"id":"3","progress":0.5149063985483214,"total":609,"current":437}
+{"_e":"metro:bundling:progress","_t":1789240972653,"id":"3","progress":0.5149063985483214,"total":672,"current":479}
+{"_e":"metro:bundling:progress","_t":1789240972753,"id":"3","progress":0.5908499450147807,"total":683,"current":525}
+{"_e":"metro:bundling:progress","_t":1789240972853,"id":"3","progress":0.6758396818502745,"total":697,"current":573}
+{"_e":"metro:bundling:progress","_t":1789240972953,"id":"3","progress":0.6996254668401992,"total":752,"current":629}
+{"_e":"metro:bundling:progress","_t":1789240973053,"id":"3","progress":0.6996254668401992,"total":820,"current":652}
+{"_e":"metro:bundling:progress","_t":1789240973153,"id":"3","progress":0.6996254668401992,"total":832,"current":658}
+{"_e":"metro:bundling:progress","_t":1789240973254,"id":"3","progress":0.6996254668401992,"total":849,"current":697}
+{"_e":"metro:bundling:progress","_t":1789240973355,"id":"3","progress":0.6996254668401992,"total":878,"current":733}
+{"_e":"metro:bundling:progress","_t":1789240973455,"id":"3","progress":0.7235199889640607,"total":917,"current":780}
+{"_e":"metro:bundling:progress","_t":1789240973556,"id":"3","progress":0.7236384501734651,"total":971,"current":826}
+{"_e":"metro:bundling:progress","_t":1789240973656,"id":"3","progress":0.7262733868815064,"total":1015,"current":865}
+{"_e":"metro:bundling:progress","_t":1789240973756,"id":"3","progress":0.799732069191626,"total":1031,"current":922}
+{"_e":"metro:bundling:progress","_t":1789240973875,"id":"3","progress":0.8415991421829856,"total":1041,"current":955}
+{"_e":"metro:bundling:progress","_t":1789240973975,"id":"3","progress":0.8815123456790124,"total":1080,"current":1014}
+{"_e":"metro:bundling:progress","_t":1789240974075,"id":"3","progress":0.9365803497506189,"total":1117,"current":1081}
+{"_e":"metro:bundling:progress","_t":1789240974175,"id":"3","progress":0.947842512222651,"total":1173,"current":1142}
+{"_e":"metro:bundling:progress","_t":1789240974275,"id":"3","progress":0.947842512222651,"total":1302,"current":1212}
+{"_e":"metro:bundling:progress","_t":1789240974375,"id":"3","progress":0.947842512222651,"total":1331,"current":1288}
+{"_e":"metro:bundling:progress","_t":1789240974475,"id":"3","progress":0.9685059208868732,"total":1386,"current":1364}
+{"_e":"metro:bundling:progress","_t":1789240974575,"id":"3","progress":0.9746131655921756,"total":1409,"current":1391}
+{"_e":"metro:bundling:progress","_t":1789240974706,"id":"3","progress":0.9971631219963321,"total":1409,"current":1407}
+{"_e":"metro:bundling:progress","_t":1789240974806,"id":"3","progress":0.999,"total":1417,"current":1417}
+{"_e":"metro:bundling:done","_t":1789240974957,"id":"3","total":1417,"ms":4114.244659}
+{"_e":"metro:client_log","_t":1789241054624,"level":"warn","data":["Cannot record touch end without a touch start.\nTouch End: {\"identifier\":5,\"pageX\":337.060546875,\"pageY\":611.4697265625,\"timestamp\":851423127}\nTouch Bank: [{\"touchActive\":true,\"startPageX\":292.8515625,\"startPageY\":325.8251953125,\"startTimeStamp\":851422848,\"currentPageX\":72.333984375,\"currentPageY\":107.783203125,\"currentTimeStamp\":851423118,\"previousPageX\":77.3876953125,\"previousPageY\":106.259765625,\"previousTimeStamp\":851423114},{\"touchActive\":true,\"startPageX\":320.09765625,\"startPageY\":231.7529296875,\"startTimeStamp\":851422864,\"currentPageX\":157.8515625,\"currentPageY\":76.7431640625,\"currentTimeStamp\":851423118,\"previousPageX\":161.4111328125,\"previousPageY\":72.26822662353516,\"previousTimeStamp\":851423114},{\"touchActive\":true,\"startPageX\":349.62890625,\"startPageY\":132.7294921875,\"startTimeStamp\":851422952,\"currentPageX\":262.5354919433594,\"currentPageY\":47.62955856323242,\"currentTimeStamp\":851423114,\"previousPageX\":282.6549377441406,\"previousPageY\":33.93815231323242,\"previousTimeStamp\":851423089},{\"touchActive\":true,\"startPageX\":311.396484375,\"startPageY\":515.4931640625,\"startTimeStamp\":851423001,\"currentPageX\":174.287109375,\"currentPageY\":443.3203125,\"currentTimeStamp\":851423118,\"previousPageX\":178.681640625,\"previousPageY\":440.8447265625,\"previousTimeStamp\":851423114},{\"touchActive\":true,\"startPageX\":214.1015625,\"startPageY\":183.955078125,\"startTimeStamp\":851423118,\"currentPageX\":214.1015625,\"currentPageY\":183.955078125,\"currentTimeStamp\":851423118,\"previousPageX\":214.1015625,\"previousPageY\":183.955078125,\"previousTimeStamp\":851423118}]"]}
+{"_e":"metro:bundling:started","_t":1789241073996,"id":"5","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789241073996,"id":"5","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789241074028,"id":"5","total":1,"ms":32.013018}
+{"_e":"metro:bundling:started","_t":1789241492535,"id":"7","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789241492535,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789241492542,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789241492641,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789241492741,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789241492841,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789241492941,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789241493029,"id":"7","total":1,"ms":494.489067}
+{"_e":"metro:client_log","_t":1789241661335,"level":"warn","data":["\"gear-outline\" is not a valid icon name for family \"ionicons\""]}
+{"_e":"metro:client_log","_t":1789241661380,"level":"warn","data":["\"gear-outline\" is not a valid icon name for family \"ionicons\""]}
+{"_e":"metro:client_log","_t":1789241932366,"level":"warn","data":["[Layout children]: No route named \"settings\" exists in nested children:","[\"main\", \"profile\"]"]}
+{"_e":"metro:bundling:failed","_t":1789242193113,"id":null,"message":"SyntaxError: /home/mr2470/Desktop/Telo/client/src/app/(tabs)/main.tsx: Unexpected token (6:26)\n\n  4 |   return (\n  5 |     <View style={styles.container}>\n> 6 |       <View style={styles.}>\n    |                           ^\n  7 |\n  8 |\n  9 |       </View>","importStack":null,"filename":"src/app/(tabs)/main.tsx","targetModuleName":null,"originModulePath":null}
+{"_e":"metro:bundling:started","_t":1789242220830,"id":"c","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789242220831,"id":"c","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789242220877,"id":"c","total":1,"ms":46.143003}
+{"_e":"metro:bundling:started","_t":1789242643759,"id":"d","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789242643759,"id":"d","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789242643791,"id":"d","total":1,"ms":32.169166}
+{"_e":"root:init","_t":1789243111661,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789243111661,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789243111662,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789243111826,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789243111961,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789243112063,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789243114269,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1789243127169,"id":"2","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789243127169,"id":"2","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789243127207,"id":"2","total":1,"ms":38.098183}
+{"_e":"metro:client_log","_t":1789243150482,"level":"error","data":["[Error: Uncaught (in promise, id: 0) SyntaxError: JSON Parse error: Unexpected character: I]","\n\n\u001b[1mCall Stack\u001b[22m\n\u001b[2m\u001b[90m  parse (\u001b]8;;<native>\u0007<native>\u001b]8;;\u0007)\u001b[39m\u001b[22m\n\u001b[2m\u001b[90m  json (\u001b]8;;node_modules/expo/src/winter/fetch/FetchResponse.ts:400:22\u0007node_modules/expo/src/winter/fetch/FetchResponse.ts:400:22\u001b]8;;\u0007)\u001b[39m\u001b[22m\n\u001b[2m\u001b[90m  next (\u001b]8;;<native>\u0007<native>\u001b]8;;\u0007)\u001b[39m\u001b[22m\n\u001b[2m\u001b[90m  anonymous (address at (\u001b]8;;InternalBytecode.js:1:8987\u0007InternalBytecode.js:1:8987\u001b]8;;\u0007)\u001b[39m\u001b[22m\n\u001b[2m\u001b[90m  step (address at (\u001b]8;;InternalBytecode.js:1:6731\u0007InternalBytecode.js:1:6731\u001b]8;;\u0007)\u001b[39m\u001b[22m\n\u001b[2m\u001b[90m  anonymous (address at (\u001b]8;;InternalBytecode.js:1:7890\u0007InternalBytecode.js:1:7890\u001b]8;;\u0007)\u001b[39m\u001b[22m\n\u001b[2m\u001b[90m  tryCallOne (address at (\u001b]8;;InternalBytecode.js:1:1296\u0007InternalBytecode.js:1:1296\u001b]8;;\u0007)\u001b[39m\u001b[22m\n\u001b[2m\u001b[90m  anonymous (address at (\u001b]8;;InternalBytecode.js:1:4984\u0007InternalBytecode.js:1:4984\u001b]8;;\u0007)\u001b[39m\u001b[22m"]}
+{"_e":"metro:client_log","_t":1789243734725,"level":"log","data":["STATUS:","200"]}
+{"_e":"metro:client_log","_t":1789243734772,"level":"log","data":["RESULT:","{\"message\": \"Account created. Check email for verification code\"}"]}
+{"_e":"metro:client_log","_t":1789243768949,"level":"log","data":["arta is very cool"]}
+{"_e":"metro:client_log","_t":1789243769022,"level":"log","data":["STATUS:","200"]}
+{"_e":"metro:client_log","_t":1789243769026,"level":"log","data":["RESPONSE BODY:","{\"message\":\"Email verified successfully\"}"]}
+{"_e":"root:init","_t":1789244073340,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789244073341,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789244073342,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789244073515,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789244073656,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789244073754,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789244076153,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"root:init","_t":1789244259741,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789244259742,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789244259743,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789244259910,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789244260050,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789244260145,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789244262461,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1789244299822,"id":"1","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789244299822,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789244299827,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789244299927,"id":"1","progress":0.07338844084518069,"total":299,"current":81}
+{"_e":"metro:bundling:progress","_t":1789244300028,"id":"1","progress":0.3376071972991424,"total":654,"current":380}
+{"_e":"metro:bundling:progress","_t":1789244300127,"id":"1","progress":0.522729,"total":1000,"current":723}
+{"_e":"metro:bundling:progress","_t":1789244300227,"id":"1","progress":0.7491037116341286,"total":1093,"current":946}
+{"_e":"metro:bundling:progress","_t":1789244300336,"id":"1","progress":0.9596303657323317,"total":1324,"current":1297}
+{"_e":"metro:bundling:progress","_t":1789244300436,"id":"1","progress":0.9972844547495273,"total":1472,"current":1470}
+{"_e":"metro:bundling:progress","_t":1789244300536,"id":"1","progress":0.9986481921112387,"total":1479,"current":1478}
+{"_e":"metro:bundling:done","_t":1789244300602,"id":"1","total":1479,"ms":780.526605}
+{"_e":"metro:bundling:started","_t":1789244622075,"id":"3","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789244622075,"id":"3","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789244622110,"id":"3","total":1,"ms":34.179598}
+{"_e":"metro:client_log","_t":1789244630757,"level":"log","data":["before response"]}
+{"_e":"root:init","_t":1789244653015,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789244653016,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789244653017,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789244653190,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789244653335,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789244653436,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789244655906,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1789244662048,"id":"1","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789244662048,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789244662051,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789244662150,"id":"1","progress":0.18590656097149602,"total":385,"current":166}
+{"_e":"metro:bundling:progress","_t":1789244662250,"id":"1","progress":0.3632545550547757,"total":813,"current":490}
+{"_e":"metro:bundling:progress","_t":1789244662350,"id":"1","progress":0.7136795027708296,"total":1076,"current":909}
+{"_e":"metro:bundling:progress","_t":1789244662450,"id":"1","progress":0.9178876170655567,"total":1240,"current":1188}
+{"_e":"metro:bundling:progress","_t":1789244662550,"id":"1","progress":0.9986491051862673,"total":1480,"current":1479}
+{"_e":"metro:bundling:progress","_t":1789244662655,"id":"1","progress":0.999,"total":1480,"current":1480}
+{"_e":"metro:bundling:done","_t":1789244662711,"id":"1","total":1480,"ms":663.060494}
+{"_e":"metro:client_log","_t":1789244673587,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244673635,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244680278,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244680324,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244681636,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244681764,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244700183,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244700514,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244701329,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244701740,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244721662,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244721941,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244727687,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244727864,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244728021,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244728049,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244728180,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244728361,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244728401,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244728530,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244728704,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244728726,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244728890,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244729068,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244729282,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244729292,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244729451,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244729479,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244729664,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244729689,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244729839,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244729928,"level":"error","data":["[Error: Uncaught (in promise, id: 0) Error: fetch failed: java.net.NoRouteToHostException: Host unreachable]","\n\n\u001b[1mCode: CodedError.ts\u001b[22m\n\u001b[0m \u001b[90m  9 |\u001b[39m\n \u001b[90m 10 |\u001b[39m   constructor(code\u001b[33m:\u001b[39m string\u001b[33m,\u001b[39m message\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 11 |\u001b[39m     \u001b[36msuper\u001b[39m(message)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 12 |\u001b[39m     \u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mcode \u001b[33m=\u001b[39m code\u001b[33m;\u001b[39m\n \u001b[90m 13 |\u001b[39m   }\n \u001b[90m 14 |\u001b[39m }\u001b[0m\n\u001b[1mCall Stack\u001b[22m\n\u001b[2m\u001b[90m  constructor (\u001b]8;;node_modules/expo-modules-core/src/errors/CodedError.ts:11:10\u0007node_modules/expo-modules-core/src/errors/CodedError.ts:11:10\u001b]8;;\u0007)\u001b[39m\u001b[22m"]}
+{"_e":"metro:client_log","_t":1789244729981,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244730105,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244730228,"level":"error","data":["[Error: Uncaught (in promise, id: 1) Error: fetch failed: java.net.NoRouteToHostException: Host unreachable]","\n\n\u001b[1mCode: CodedError.ts\u001b[22m\n\u001b[0m \u001b[90m  9 |\u001b[39m\n \u001b[90m 10 |\u001b[39m   constructor(code\u001b[33m:\u001b[39m string\u001b[33m,\u001b[39m message\u001b[33m:\u001b[39m string) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 11 |\u001b[39m     \u001b[36msuper\u001b[39m(message)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 12 |\u001b[39m     \u001b[36mthis\u001b[39m\u001b[33m.\u001b[39mcode \u001b[33m=\u001b[39m code\u001b[33m;\u001b[39m\n \u001b[90m 13 |\u001b[39m   }\n \u001b[90m 14 |\u001b[39m }\u001b[0m\n\u001b[1mCall Stack\u001b[22m\n\u001b[2m\u001b[90m  constructor (\u001b]8;;node_modules/expo-modules-core/src/errors/CodedError.ts:11:10\u0007node_modules/expo-modules-core/src/errors/CodedError.ts:11:10\u001b]8;;\u0007)\u001b[39m\u001b[22m"]}
+{"_e":"metro:client_log","_t":1789244730717,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244730724,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244732756,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244760934,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244761274,"level":"log","data":["response:","undefined"]}
+{"_e":"metro:client_log","_t":1789244780709,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244780989,"level":"log","data":["response:","{\"detail\":\"Invalid username or password\"}"]}
+{"_e":"metro:client_log","_t":1789244807105,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244807420,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244814179,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244814425,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244814555,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244814615,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244814930,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244815536,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244815935,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244816107,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244816523,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244816628,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244869060,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244869470,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244870089,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244870398,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244872963,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244873367,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244897092,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244898389,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244899270,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244899564,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244900841,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244901155,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244907617,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244907878,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789244918751,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789244919126,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789245065787,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789245065838,"level":"log","data":["raddin"]}
+{"_e":"metro:client_log","_t":1789245065838,"level":"log","data":["1234"]}
+{"_e":"metro:client_log","_t":1789245066057,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiYzUxNmU5Y2QtNTg0MS00NGE4LThhNjEtYjAzYjNmMDI1ZTA1IiwidXNlcm5hbWUiOiJyYWRkaW4ifQ.yOxPURqmCwsK2HkFDq1PwON9fxeaAGVzfVqVFU_PPSk\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:client_log","_t":1789245071105,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789245071158,"level":"log","data":["raddin"]}
+{"_e":"metro:client_log","_t":1789245071158,"level":"log","data":["1234676"]}
+{"_e":"metro:client_log","_t":1789245071406,"level":"log","data":["response:","{\"detail\":\"Invalid username or password\"}"]}
+{"_e":"metro:client_log","_t":1789245071928,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789245071932,"level":"log","data":["raddin"]}
+{"_e":"metro:client_log","_t":1789245071932,"level":"log","data":["1234676"]}
+{"_e":"metro:client_log","_t":1789245072221,"level":"log","data":["response:","{\"detail\":\"Invalid username or password\"}"]}
+{"_e":"metro:client_log","_t":1789245072770,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789245072774,"level":"log","data":["raddin"]}
+{"_e":"metro:client_log","_t":1789245072774,"level":"log","data":["1234676"]}
+{"_e":"metro:client_log","_t":1789245073063,"level":"log","data":["response:","{\"detail\":\"Invalid username or password\"}"]}
+{"_e":"metro:client_log","_t":1789245073206,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789245073212,"level":"log","data":["raddin"]}
+{"_e":"metro:client_log","_t":1789245073213,"level":"log","data":["1234676"]}
+{"_e":"metro:client_log","_t":1789245073470,"level":"log","data":["response:","{\"detail\":\"Invalid username or password\"}"]}
+{"_e":"metro:client_log","_t":1789245100265,"level":"log","data":["STATUS:","400"]}
+{"_e":"metro:client_log","_t":1789245100314,"level":"log","data":["RESULT:","{\"detail\": \"Username already exists\"}"]}
+{"_e":"metro:client_log","_t":1789245101107,"level":"log","data":["STATUS:","200"]}
+{"_e":"metro:client_log","_t":1789245101117,"level":"log","data":["RESULT:","{\"message\": \"Account created. Check email for verification code\"}"]}
+{"_e":"metro:client_log","_t":1789245118859,"level":"log","data":["arta is very cool"]}
+{"_e":"metro:client_log","_t":1789245118963,"level":"log","data":["STATUS:","200"]}
+{"_e":"metro:client_log","_t":1789245118970,"level":"log","data":["RESPONSE BODY:","{\"message\":\"Email verified successfully\"}"]}
+{"_e":"metro:client_log","_t":1789245130688,"level":"log","data":["before response"]}
+{"_e":"metro:client_log","_t":1789245130740,"level":"log","data":["Arta"]}
+{"_e":"metro:client_log","_t":1789245130740,"level":"log","data":["12345"]}
+{"_e":"metro:client_log","_t":1789245131033,"level":"log","data":["response:","{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiM2Q5YjIyMzktZTBlOS00OWFlLWI3ZDQtZjBkNGM2MmJhMDY0IiwidXNlcm5hbWUiOiJhcnRhIn0.hvvgXHiCjxX7hz7GEv8a7-F8LSinWsy6RZa1wKn-4kA\",\"token_type\":\"bearer\"}"]}
+{"_e":"metro:bundling:started","_t":1789247000322,"id":"7","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789247000322,"id":"7","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789247000372,"id":"7","total":1,"ms":50.220148}
+{"_e":"metro:client_log","_t":1789247040516,"level":"error","data":["[ReferenceError: Property 'Image' doesn't exist]","\n\n\u001b[1mCode: login.tsx\u001b[22m\n\u001b[0m \u001b[90m  9 |\u001b[39m     \u001b[33m<\u001b[39m\u001b[33mView\u001b[39m style\u001b[33m=\u001b[39m{styles\u001b[33m.\u001b[39mcontainer}\u001b[33m>\u001b[39m\n \u001b[90m 10 |\u001b[39m       \u001b[33m<\u001b[39m\u001b[33mView\u001b[39m style\u001b[33m=\u001b[39m{styles\u001b[33m.\u001b[39mheader}\u001b[33m>\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 11 |\u001b[39m         \u001b[33m<\u001b[39m\u001b[33mImage\u001b[39m\n \u001b[90m    |\u001b[39m          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 12 |\u001b[39m           source\u001b[33m=\u001b[39m{require(\u001b[32m\"../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png\"\u001b[39m)}\n \u001b[90m 13 |\u001b[39m           style\u001b[33m=\u001b[39m{styles\u001b[33m.\u001b[39mlogo}\n \u001b[90m 14 |\u001b[39m           resizeMode\u001b[33m=\u001b[39m\u001b[32m\"contain\"\u001b[39m\u001b[0m\n\u001b[1mCall Stack\u001b[22m\n\u001b[90m  LoginScreen (\u001b]8;;src/app/(auth)/login.tsx:11:10\u0007src/app/(auth)/login.tsx:11:10\u001b]8;;\u0007)\u001b[39m","\n\n\u001b[1mCode: _layout.tsx\u001b[22m\n\u001b[0m \u001b[90m 3 |\u001b[39m \u001b[36mexport\u001b[39m \u001b[36mdefault\u001b[39m \u001b[36mfunction\u001b[39m \u001b[33mAuthLayout\u001b[39m() {\n \u001b[90m 4 |\u001b[39m   \u001b[36mreturn\u001b[39m (\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 5 |\u001b[39m     \u001b[33m<\u001b[39m\u001b[33mStack\u001b[39m screenOptions\u001b[33m=\u001b[39m{{ headerShown\u001b[33m:\u001b[39m \u001b[36mfalse\u001b[39m }}\u001b[33m>\u001b[39m\n \u001b[90m   |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 6 |\u001b[39m       \u001b[33m<\u001b[39m\u001b[33mStack\u001b[39m\u001b[33m.\u001b[39m\u001b[33mScreen\u001b[39m name\u001b[33m=\u001b[39m\u001b[32m\"login\"\u001b[39m \u001b[33m/\u001b[39m\u001b[33m>\u001b[39m\n \u001b[90m 7 |\u001b[39m       \u001b[33m<\u001b[39m\u001b[33mStack\u001b[39m\u001b[33m.\u001b[39m\u001b[33mScreen\u001b[39m name\u001b[33m=\u001b[39m\u001b[32m\"singup\"\u001b[39m \u001b[33m/\u001b[39m\u001b[33m>\u001b[39m\n \u001b[90m 8 |\u001b[39m       \u001b[33m<\u001b[39m\u001b[33mStack\u001b[39m\u001b[33m.\u001b[39m\u001b[33mScreen\u001b[39m name\u001b[33m=\u001b[39m\u001b[32m\"verification\"\u001b[39m \u001b[33m/\u001b[39m\u001b[33m>\u001b[39m\u001b[0m\n\u001b[1mCall Stack\u001b[22m\n\u001b[90m  AuthLayout (\u001b]8;;src/app/(auth)/_layout.tsx:5:5\u0007src/app/(auth)/_layout.tsx:5:5\u001b]8;;\u0007)\u001b[39m\n\u001b[90m  RootLayout (\u001b]8;;src/app/_layout.tsx:3:16\u0007src/app/_layout.tsx:3:16\u001b]8;;\u0007)\u001b[39m"]}
+{"_e":"metro:bundling:started","_t":1789247185817,"id":"e","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789247185817,"id":"e","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789247185818,"id":"e","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789247185864,"id":"e","total":1,"ms":46.869415}
+{"_e":"metro:bundling:started","_t":1789247829109,"id":"h","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789247829109,"id":"h","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789247829143,"id":"h","total":1,"ms":34.066858}
