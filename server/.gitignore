@@ -13,5 +13,5 @@ venv/
 .vscode/
 .idea/
 
-# Package Manager
-server/uv.lock
+# Databases
+users.db
