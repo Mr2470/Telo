@@ -211,5 +211,3 @@ if __name__ == "__main__":
     conn.commit()
 
     conn.close()
-
-create_table_users()
