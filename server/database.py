@@ -5,14 +5,17 @@ import secrets
 
 
 def create_table_users():
-    # NEEDS UPDATE
     conn = sqlite3.connect("users.db")
     c = conn.cursor()
     c.execute("""
     CREATE TABLE users (
-        id text,
-        username text,
-        email text,
+        id text PRIMARY_KEY UNIQUE,
+        username text UNIQUE,
+        email text UNIQUE,
+        password text,
+        is_verified integer,
+        verification_expires text,
+        verification_code text,
         created_at text
     )
     """)
@@ -208,3 +211,5 @@ if __name__ == "__main__":
     conn.commit()
 
     conn.close()
+
+create_table_users()
