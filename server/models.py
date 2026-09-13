@@ -14,3 +14,10 @@ class UploadPostRequest(BaseModel):
     body: str
     created_by_id: str
 
+class VerifyEmailRequest(BaseModel):
+    email: str
+    code: str
+
+class SendMessageRequest(BaseModel):
+    receiver: str
+    content: str

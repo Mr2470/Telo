@@ -1,10 +1,28 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import React, { useState } from "react";
 
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import register_usr from "../../../script/auth/register";
 export default function Signup() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [emailaddr, setEmail] = useState("");
+  const [con_password, set_con_password] = useState("");
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.logo}>logo</Text>
+        <Image
+          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
       </View>
       <View style={styles.card}>
         <Text style={styles.title}>Sign Up</Text>
@@ -12,7 +30,11 @@ export default function Signup() {
         <View style={styles.inputContainer}>
           <View style={styles.inputWrapper}>
             <Text style={styles.label}>Username</Text>
-            <TextInput style={styles.input} placeholder="Username" />
+            <TextInput
+              style={styles.input}
+              placeholder="Username"
+              onChangeText={setUsername}
+            />
           </View>
         </View>
         <View style={styles.inputContainer}>
@@ -22,6 +44,7 @@ export default function Signup() {
               style={styles.input}
               placeholder="example@email.com"
               keyboardType="email-address"
+              onChangeText={setEmail}
             />
           </View>
         </View>
@@ -32,6 +55,7 @@ export default function Signup() {
               style={styles.input}
               placeholder="Password"
               secureTextEntry
+              onChangeText={setPassword}
             />
           </View>
         </View>
@@ -39,19 +63,37 @@ export default function Signup() {
           <View style={styles.inputWrapper}>
             <Text style={styles.label}>Confirm Password</Text>
             <TextInput
+              onChangeText={set_con_password}
               style={styles.input}
               placeholder="Confirm password"
               secureTextEntry
             />
           </View>
         </View>
-        <Pressable style={styles.button}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.button,
+            pressed && styles.buttonPressed,
+          ]}
+          onPress={async () => {
+            const new_usr = new register_usr(
+              username,
+              password,
+              con_password,
+              emailaddr,
+            );
+
+            await new_usr.register_usr_database();
+
+            router.push("/verification");
+          }}
+        >
           <Text style={styles.buttonText}>Sign Up</Text>
         </Pressable>
       </View>
       <View style={styles.loginContainer}>
-        <Text>Already have an account? </Text>
-        <Pressable>
+        <Text style={{ color: "#d9d8d6" }}>Already have an account? </Text>
+        <Pressable onPress={() => router.push("/login")}>
           <Text style={styles.login}>Login</Text>
         </Pressable>
       </View>
@@ -62,25 +104,24 @@ export default function Signup() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: "black",
   },
 
   header: {
     height: 260,
-    backgroundColor: "#5F8EE8",
+    backgroundColor: "black",
     alignItems: "center",
     paddingTop: 80,
   },
 
   logo: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: "white",
+    width: 200,
+    height: 200,
   },
 
   card: {
+    // margin left margin right
     marginHorizontal: 30,
-    marginTop: -70,
 
     backgroundColor: "white",
 
@@ -167,5 +208,8 @@ const styles = StyleSheet.create({
   login: {
     color: "#3274DB",
     fontWeight: "500",
+  },
+  buttonPressed: {
+    backgroundColor: "grey",
   },
 });

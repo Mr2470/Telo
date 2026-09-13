@@ -1,10 +1,25 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useState } from "react";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import LoginVerification from "../../../script/auth/login";
 export default function LoginScreen() {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.logo}>LOGO</Text>
+        <Image
+          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
       </View>
 
       <View style={styles.card}>
@@ -14,7 +29,12 @@ export default function LoginScreen() {
           <View style={styles.inputTextContainer}>
             <Text style={styles.label}>Username</Text>
 
-            <TextInput style={styles.input} placeholder="Test@123" />
+            <TextInput
+              style={styles.input_usr}
+              placeholder="username"
+              value={username}
+              onChangeText={setUsername}
+            />
           </View>
         </View>
 
@@ -23,8 +43,10 @@ export default function LoginScreen() {
             <Text style={styles.label}>Password</Text>
 
             <TextInput
-              style={styles.input}
+              style={styles.input_pass}
               placeholder="Password"
+              value={password}
+              onChangeText={setPassword}
               secureTextEntry
             />
           </View>
@@ -34,13 +56,22 @@ export default function LoginScreen() {
           <Text style={styles.forgot}>Forgot Password?</Text>
         </Pressable>
 
-        <Pressable style={styles.loginButton}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.loginButton,
+            pressed && styles.buttonPressed,
+          ]}
+          onPress={async () => {
+            const person = new LoginVerification(username, password);
+            await person.verify();
+          }}
+        >
           <Text style={styles.loginButtonText}>Log In</Text>
         </Pressable>
       </View>
 
       <View style={styles.registerContainer}>
-        <Text>Not a member yet? </Text>
+        <Text style={{ color: "#d9d8d6" }}>Not a member yet? </Text>
 
         <Pressable
           onPress={() => {
@@ -57,26 +88,24 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: "black",
   },
 
   header: {
     height: 260,
-    backgroundColor: "#5f8ee8",
+    backgroundColor: "black",
     alignItems: "center",
-    paddingTop: 80,
+    paddingTop: 30,
   },
 
   logo: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: "white",
-    textDecorationLine: "underline",
+    width: 200,
+    height: 200,
   },
 
   card: {
     marginHorizontal: 35,
-    marginTop: -70,
+    // marginTop: 0,
     backgroundColor: "white",
     borderRadius: 8,
     padding: 20,
@@ -122,7 +151,12 @@ const styles = StyleSheet.create({
     color: "#999",
   },
 
-  input: {
+  input_usr: {
+    height: 30,
+    padding: 0,
+    fontSize: 14,
+  },
+  input_pass: {
     height: 30,
     padding: 0,
     fontSize: 14,
@@ -162,5 +196,8 @@ const styles = StyleSheet.create({
   register: {
     color: "#3274db",
     fontWeight: "500",
+  },
+  buttonPressed: {
+    backgroundColor: "grey",
   },
 });
