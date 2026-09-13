@@ -15,7 +15,7 @@ export default function AuthLayout() {
       }}
     >
       <Tabs.Screen
-        name="main"
+        name="main_page"
         options={{
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
@@ -28,7 +28,7 @@ export default function AuthLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="profile_page"
         options={{
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
