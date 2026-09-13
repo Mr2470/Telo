@@ -1,12 +1,12 @@
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import datetime
-import database
-from models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest
+from src import database
+from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 import secrets
-import email_service
+import src.email_service
 import uuid
 
 

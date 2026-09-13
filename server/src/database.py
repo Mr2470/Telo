@@ -5,7 +5,7 @@ import secrets
 
 
 def create_table_users():
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
     c.execute("""
     CREATE TABLE users (
@@ -21,23 +21,9 @@ def create_table_users():
     """)
     conn.close()
 
-def create_table_posts():
-    # NEEDS UPDATE
-    conn = sqlite3.connect("posts.db")
-    c = conn.cursor()
-    c.execute("""
-    CREATE TABLE posts (
-        id text,
-        title text,
-        body text,
-        created_by_id text,
-        created_at text
-    )
-    """)
-    conn.close()
 
 def create_table_messages():
-    conn = sqlite3.connect("messages.db")
+    conn = sqlite3.connect("databases/messages.db")
     c = conn.cursor()
     c.execute("""
     CREATE TABLE messages (
@@ -52,7 +38,7 @@ def create_table_messages():
     conn.close()
 
 def send_message(message: dict):
-    conn = sqlite3.connect("messages.db")
+    conn = sqlite3.connect("databases/messages.db")
     c = conn.cursor()
 
     c.execute("""
@@ -69,7 +55,7 @@ def send_message(message: dict):
     conn.close()
 
 def return_all_messages_for(user_or_group_username):
-    conn = sqlite3.connect("messages.db")
+    conn = sqlite3.connect("databases/messages.db")
     c = conn.cursor()
 
     c.execute("""Select rowid, * FROM messages 
@@ -84,7 +70,7 @@ def return_all_messages_for(user_or_group_username):
     
 
 def add_user(user: dict):
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
 
     c.execute("""
@@ -102,7 +88,7 @@ def add_user(user: dict):
 
 
 def get_all_users():
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
     
     c.execute("SELECT rowid, * FROM users")
@@ -113,7 +99,7 @@ def get_all_users():
     return users
 
 def return_by_username(username):
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
     
     c.execute("SELECT * FROM users WHERE username = ?", (username,))
@@ -125,7 +111,7 @@ def return_by_username(username):
 
     
 def return_by_email(email):
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
     
     c.execute("SELECT * FROM users WHERE email = ?", (email,))
@@ -137,7 +123,7 @@ def return_by_email(email):
     return user
 
 def verify_user_by_email(email):
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
     
     c.execute("""UPDATE users
@@ -153,7 +139,7 @@ def verify_user_by_email(email):
 
 
 def delete_by_rowid(rowid):
-    conn = sqlite3.connect("users.db")
+    conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
 
     c.execute("DELETE FROM users WHERE rowid = ?", (rowid,))
@@ -162,7 +148,7 @@ def delete_by_rowid(rowid):
     conn.close()
 
 def delete_message_by_rowid(rowid):
-    conn = sqlite3.connect("messages.db")
+    conn = sqlite3.connect("databases/messages.db")
     c = conn.cursor()
 
     c.execute("DELETE FROM messages WHERE rowid = ?", (rowid,))
