@@ -16,6 +16,7 @@ def create_table_users():
         is_verified integer,
         verification_expires text,
         verification_code text,
+        profile_photo_url text,
         created_at text
     )
     """)
@@ -29,8 +30,10 @@ def create_table_messages():
     CREATE TABLE messages (
         id text PRIMARY KEY UNIQUE,
         content text,
+        file_url text,
+        file_type text,
         sender text UNIQUE,
-        receiver text,
+        receiver text UNIQUE,
         is_receiver_group integer,
         created_at text
     )
@@ -42,9 +45,10 @@ def send_message(message: dict):
     c = conn.cursor()
 
     c.execute("""
-    INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     """,(
         message["id"], message["content"],
+        message["file_url"], message["file_type"],
         message["sender"], message["receiver"], 
         message["is_receiver_group"], 
         message["created_at"]
@@ -74,12 +78,13 @@ def add_user(user: dict):
     c = conn.cursor()
 
     c.execute("""
-    INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,(
         user["id"], user["username"],
         user["email"], user["password"], user["is_verified"], 
         user["verification_expires"],
-        user["verification_code"], user["created_at"],)
+        user["verification_code"], user["profile_photo_url"], 
+        user["created_at"],)
     )
 
     conn.commit()
@@ -181,19 +186,41 @@ def get_all_posts():
 
     return posts
 
+def update_profile_photo(username, profile_photo_url):
+    conn = sqlite3.connect("databases/users.db")
+    c = conn.cursor()
+
+    c.execute("UPDATE users SET profile_photo_url = ? WHERE username = ?", (profile_photo_url, username,))
+    conn.commit()
+
+    conn.close()
+
+def get_url_to_users_profile(username: str):
+    conn = sqlite3.connect("databases/users.db")
+    c = conn.cursor()
+
+    c.execute("SELECT profile_photo_url FROM users WHERE username = ?", (username, ))
+    profile_url = c.fetchone()
+    conn.commit()
+
+    conn.close()
+
+    return profile_url
+
+def set_new_verification_code_for_user(email, code, expires):
+    conn = sqlite3.connect("databases/users.db")
+    c = conn.cursor()
+
+    c.execute("""UPDATE users SET 
+    verification_code = ?, verification_expires = ?, is_verified = ? 
+    WHERE email = ?""", (code, expires, 0, email))
+    conn.commit()
+
+    conn.close()
+
     
 
 if __name__ == "__main__":
     # execute user commands if the script is called directly
 
-    db = input('database?(with file type): ')
-    command = input('commnad?: ')
-
-    conn = sqlite3.connect(db)
-    c = conn.cursor()
-
-    c.execute(command)
-
-    conn.commit()
-
-    conn.close()
+    pass

@@ -18,6 +18,10 @@ class VerifyEmailRequest(BaseModel):
     email: str
     code: str
 
+class VerifyForgetPasswordRequest(BaseModel):
+    email: str
+    code: str
+
 class SendMessageRequest(BaseModel):
     receiver: str
     content: str

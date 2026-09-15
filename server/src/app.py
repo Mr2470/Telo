@@ -1,21 +1,25 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.staticfiles import StaticFiles
 import datetime
 from src import database
-from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest
+from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 import secrets
-import src.email_service
+from src import email_service
 import uuid
 
+from pathlib import Path
+from dotenv import load_dotenv
+import os
 
-# MOVE TO .env
+
 # JWT encoding
-SECRET_KEY = "673b85fcbed710ea5338db99b393d9f39b98696b3361e903b43ccfeca58b1c73"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
-
+load_dotenv()
+SECRET_KEY = os.getenv("SECRET_KEY")
+ALGORITHM = os.getenv("ALGORITHM")
+ACCESS_TOKEN_EXPIRE_MINUTES = os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES")
 
 pwd_context = CryptContext(
     schemes=["argon2"],
@@ -25,6 +29,17 @@ pwd_context = CryptContext(
 security = HTTPBearer()
 
 app = FastAPI()
+
+# Image uploads from client
+IMAGE_UPLOAD_DIR = Path("uploads/images")
+IMAGE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+PROFILE_UPLOAD_DIR = Path("uploads/profile-photos")
+PROFILE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+app.mount("/images", StaticFiles(directory="uploads/images"), name="images")
+app.mount("/profile-photos", StaticFiles(directory="uploads/profile-photos"), name="profile-photos")
+
 
 
 @app.post("/signup")
@@ -58,15 +73,18 @@ def signup(user: SignupRequest):
         "is_verified": 0,
         "verification_expires": expires.isoformat(),
         "verification_code": verification_code,
+        "profile_photo_url": "NULL",
         "created_at": now.isoformat()
     }
 
 
-    database.add_user(user)
 
     email_service.send_verification_email(
         user["email"], verification_code
     )
+
+
+    database.add_user(user)
 
     return {"message": "Account created. Check email for verification code"}
 
@@ -163,6 +181,48 @@ def get_current_user(
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
+@app.post("/upload-profile-photo #(under development, doesn't work)")
+async def upload_profile_photo(
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user)
+):
+    extention = Path(file.filename).suffix
+    filename = f"{uuid.uuid4()}{extention}"
+
+    filepath = PROFILE_UPLOAD_DIR / filename
+
+    with open(filepath, "wb") as buffer:
+        buffer.write(await file.read())
+
+    url = f"/profile-photos/{filename}" 
+    database.update_profile_photo(current_user["username"], url)
+
+    return {
+        "filename": filename,
+        "url": url
+    }
+
+@app.get("/profile-photos")
+def get_url_to_users_profile(username: str): 
+    return database.get_url_to_users_profile(username)
+
+
+# THIS HAS TO BE USER SPECIFIC
+@app.post("/upload-image")
+async def upload_image(file: UploadFile = File(...)):
+    extention = Path(file.filename).suffix
+    filename = f"{uuid.uuid4()}{extention}"
+
+    filepath = IMAGE_UPLOAD_DIR / filename
+
+    with open(filepath, "wb") as buffer:
+        buffer.write(await file.read())
+
+    return {
+        "filename": filename,
+        "url": f"/images/{filename}"
+    }
+
 
 @app.get("/users")
 def get_all_users():
@@ -181,6 +241,8 @@ def send_message(
     message = {
         "id": str(uuid.uuid4()),
         "content": message.content,
+        "file_url": NULL,
+        "file_type": NULL,
         "sender": current_user["username"],
         "receiver": message.receiver,
         "is_receiver_group": 0, # NEEDS CHANGING
@@ -212,6 +274,24 @@ def delete_message_by_rowid(rowid: int):
 @app.get("/posts")
 def get_all_posts():
     return database.get_all_posts()
+
+@app.get("/forget-password")
+def send_forget_password_verification_code(email):
+    email = email.lower()
+
+    if database.return_by_email(user.email):
+        # if return_by_email is not empty
+        raise HTTPException(status_code=400, detail="Email already exists")
+
+    
+    now = datetime.datetime.now()
+    verification_code = f"{secrets.randbelow(1_000_000):06d}"
+    expires = now + datetime.timedelta(minutes=10)
+
+    database.set_new_verification_code_for_user(email, verification_code, expires)
+
+    email_service.send_forget_password_verification_code_email(email, verification_code)
+
 
 @app.get("/me")
 def get_me(
