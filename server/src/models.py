@@ -21,6 +21,8 @@ class VerifyEmailRequest(BaseModel):
 class VerifyForgetPasswordRequest(BaseModel):
     email: str
     code: str
+    new_password: str
+
 
 class SendMessageRequest(BaseModel):
     receiver: str

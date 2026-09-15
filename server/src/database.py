@@ -211,9 +211,22 @@ def set_new_verification_code_for_user(email, code, expires):
     conn = sqlite3.connect("databases/users.db")
     c = conn.cursor()
 
+    print("im here")
+
     c.execute("""UPDATE users SET 
     verification_code = ?, verification_expires = ?, is_verified = ? 
-    WHERE email = ?""", (code, expires, 0, email))
+    WHERE email = ?""", (code, expires, 0, email,))
+    conn.commit()
+
+    conn.close()
+
+def set_users_password(email, new_hashed_password):
+    conn = sqlite3.connect("databases/users.db")
+    c = conn.cursor()
+
+    c.execute("""UPDATE users SET 
+    password = ?
+    WHERE email = ?""", (new_hashed_password, email,))
     conn.commit()
 
     conn.close()

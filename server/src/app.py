@@ -279,9 +279,9 @@ def get_all_posts():
 def send_forget_password_verification_code(email):
     email = email.lower()
 
-    if database.return_by_email(user.email):
-        # if return_by_email is not empty
-        raise HTTPException(status_code=400, detail="Email already exists")
+    if not database.return_by_email(email):
+        # if return_by_email is Empty
+        raise HTTPException(status_code=400, detail="Email doesn't exist")
 
     
     now = datetime.datetime.now()
@@ -291,6 +291,36 @@ def send_forget_password_verification_code(email):
     database.set_new_verification_code_for_user(email, verification_code, expires)
 
     email_service.send_forget_password_verification_code_email(email, verification_code)
+
+    return {"message": "Verification code sent. check your email"}
+
+@app.post("/verify-forgotten-password-email")
+def verify_forgotten_password_email(data: VerifyForgetPasswordRequest):
+    data.email = data.email.lower()
+
+    user = database.return_by_email(data.email)
+
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user[4] == 1: # [4] is is_user_verified
+        raise HTTPException(status_code=400, detail="email already verified")
+
+    if user[6] != data.code: # [6] is verifictaion_code
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+
+    expires = datetime.datetime.fromisoformat(user[5]) # [5] is verification_expires
+
+    if datetime.datetime.now() > expires:
+        raise HTTPException(status_code=400, detail="Verification code expired")
+
+    new_hashed_password = pwd_context.hash(data.new_password)
+
+    database.set_users_password(data.email, new_hashed_password)
+    database.verify_user_by_email(data.email)
+
+    return { "message": "Email verified successfully, new password set" }
 
 
 @app.get("/me")
