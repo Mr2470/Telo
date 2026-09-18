@@ -238,11 +238,14 @@ def send_message(
     current_user: dict = Depends(get_current_user)
 ):
 
+    if not database.return_by_username(message.receiver):
+        raise HTTPException(status_code=404, detail="Receiver not found")
+
     message = {
         "id": str(uuid.uuid4()),
         "content": message.content,
-        "file_url": NULL,
-        "file_type": NULL,
+        "file_url": None,
+        "file_type": None,
         "sender": current_user["username"],
         "receiver": message.receiver,
         "is_receiver_group": 0, # NEEDS CHANGING

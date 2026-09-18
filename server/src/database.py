@@ -32,8 +32,8 @@ def create_table_messages():
         content text,
         file_url text,
         file_type text,
-        sender text UNIQUE,
-        receiver text UNIQUE,
+        sender text,
+        receiver text,
         is_receiver_group integer,
         created_at text
     )
@@ -235,5 +235,4 @@ def set_users_password(email, new_hashed_password):
 
 if __name__ == "__main__":
     # execute user commands if the script is called directly
-
     pass
