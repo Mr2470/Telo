@@ -326,12 +326,26 @@ def send_message(
 
     return {"message": "Message sent successfully"}
 
+
 @app.get("/messages")
-def get_all_my_messages(current_user: dict = Depends(get_current_user)):
-    messages = database.return_all_messages_for(current_user["username"])
+def get_all_my_messages_with_user(
+    username: str, 
+    current_user: dict = Depends(get_current_user)
+):
+    messages = get_all_my_messages(current_user=current_user)
+    message_with_user = []
 
-    return messages
+    if not database.return_user_by_username(username):
+        raise HTTPException(status_code=404, detail="User doesn't exist")
 
+    if username.lower() == "all":
+        return messages
+
+    for m in messages:
+        if m[5] == username or m[6] == username:
+            message_with_user.append(m)
+    
+    return message_with_user
 
 @app.delete("/messages")
 def delete_message_by_rowid(rowid: int):
