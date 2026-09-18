@@ -332,7 +332,7 @@ def get_all_my_messages_with_user(
     username: str, 
     current_user: dict = Depends(get_current_user)
 ):
-    messages = get_all_my_messages(current_user=current_user)
+    messages = database.return_all_messages_for(current_user["username"])
     message_with_user = []
 
     if not database.return_user_by_username(username):
