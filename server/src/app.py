@@ -41,19 +41,28 @@ app.mount("/images", StaticFiles(directory="uploads/images"), name="images")
 app.mount("/profile-photos", StaticFiles(directory="uploads/profile-photos"), name="profile-photos")
 
 
+# ----- OVERALL FILE STRUCTURE -----
+# 1. setting up variables 
+# 2. all user related endpoints
+# 3. all user verification endpoints
+# 4. all photo and profilephoto endpoints
+# 5. all message related endpoints
 
+
+
+# ------- USERS --------
 @app.post("/signup")
 def signup(user: SignupRequest):
     user.email = user.email.lower()
     user.username=user.username.lower()
 
 
-    if database.return_by_email(user.email):
-        # if return_by_email is not empty
+    if database.return_user_by_email(user.email):
+        # if return_user_by_email is not empty
         raise HTTPException(status_code=400, detail="Email already exists")
 
-    if database.return_by_username(user.username):
-        # if return_by_username is not empty
+    if database.return_user_by_username(user.username):
+        # if return_user_by_username is not empty
         raise HTTPException(status_code=400, detail="Username already in use")
 
 
@@ -88,37 +97,10 @@ def signup(user: SignupRequest):
 
     return {"message": "Account created. Check email for verification code"}
 
-@app.post("/verify-email")
-def verify_email(data: VerifyEmailRequest):
-    data.email = data.email.lower()
-
-    user = database.return_by_email(data.email)
-
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    
-    if user[4] == 1: # [4] is is_user_verified
-        raise HTTPException(status_code=400, detail="email already verified")
-
-    if user[6] != data.code: # [6] is verifictaion_code
-        raise HTTPException(status_code=400, detail="Invalid verification code")
-
-    expires = datetime.datetime.fromisoformat(user[5]) # [5] is verification_expires
-
-    if datetime.datetime.now() > expires:
-        raise HTTPException(status_code=400, detail="Verification code expired")
-
-    database.verify_user_by_email(data.email)
-
-    return { "message": "Email verified successfully" }
-    
-
-
 @app.post("/login")
 def login(user: LoginRequest):
     user.username = user.username.lower()
-    db_user = database.return_by_username(user.username)
+    db_user = database.return_user_by_username(user.username)
     print(db_user)
 
     if not db_user: 
@@ -181,7 +163,101 @@ def get_current_user(
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
-@app.post("/upload-profile-photo #(under development, doesn't work)")
+@app.get("/users")
+def get_all_users():
+    return database.get_all_users()
+
+@app.delete("/users/{rowid}")
+def delete_user_by_rowid(rowid: int):
+    database.delete_user_by_rowid(rowid)
+
+
+@app.get("/me")
+def get_me(
+    current_user: dict = Depends(get_current_user)
+):
+    return current_user
+
+
+
+
+# ------- VERIFICATION -------
+@app.post("/verify-email")
+def verify_email(data: VerifyEmailRequest):
+    data.email = data.email.lower()
+
+    user = database.return_user_by_email(data.email)
+
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user[4] == 1: # [4] is is_user_verified
+        raise HTTPException(status_code=400, detail="email already verified")
+
+    if user[6] != data.code: # [6] is verifictaion_code
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+
+    expires = datetime.datetime.fromisoformat(user[5]) # [5] is verification_expires
+
+    if datetime.datetime.now() > expires:
+        raise HTTPException(status_code=400, detail="Verification code expired")
+
+    database.verify_user_by_email(data.email)
+
+    return { "message": "Email verified successfully" }
+    
+@app.get("/forget-password")
+def send_forget_password_verification_code(email):
+    email = email.lower()
+
+    if not database.return_user_by_email(email):
+        # if return_user_by_email is Empty
+        raise HTTPException(status_code=400, detail="Email doesn't exist")
+
+    
+    now = datetime.datetime.now()
+    verification_code = f"{secrets.randbelow(1_000_000):06d}"
+    expires = now + datetime.timedelta(minutes=10)
+
+    database.set_new_verification_code_for_user(email, verification_code, expires)
+
+    email_service.send_forget_password_verification_code_email(email, verification_code)
+
+    return {"message": "Verification code sent. check your email"}
+
+@app.post("/verify-forgotten-password-email")
+def verify_forgotten_password_email(data: VerifyForgetPasswordRequest):
+    data.email = data.email.lower()
+
+    user = database.return_user_by_email(data.email)
+
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user[4] == 1: # [4] is is_user_verified
+        raise HTTPException(status_code=400, detail="email already verified")
+
+    if user[6] != data.code: # [6] is verifictaion_code
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+
+    expires = datetime.datetime.fromisoformat(user[5]) # [5] is verification_expires
+
+    if datetime.datetime.now() > expires:
+        raise HTTPException(status_code=400, detail="Verification code expired")
+
+    new_hashed_password = pwd_context.hash(data.new_password)
+
+    database.set_users_password(data.email, new_hashed_password)
+    database.verify_user_by_email(data.email)
+
+    return { "message": "Email verified successfully, new password set" }
+
+
+# ------- PHOTOS AND PROFILES -------
+
+@app.post("/upload-profile-photo")
 async def upload_profile_photo(
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user)
@@ -208,7 +284,7 @@ def get_url_to_users_profile(username: str):
 
 
 # THIS HAS TO BE USER SPECIFIC
-@app.post("/upload-image")
+@app.post("/upload-image # (under development, doesn't work)")
 async def upload_image(file: UploadFile = File(...)):
     extention = Path(file.filename).suffix
     filename = f"{uuid.uuid4()}{extention}"
@@ -224,13 +300,7 @@ async def upload_image(file: UploadFile = File(...)):
     }
 
 
-@app.get("/users")
-def get_all_users():
-    return database.get_all_users()
-
-@app.delete("/users/{rowid}")
-def delete_user_by_rowid(rowid: int):
-    database.delete_by_rowid(rowid)
+# ------- MESSAGES -------
 
 @app.post("/messages")
 def send_message(
@@ -238,7 +308,7 @@ def send_message(
     current_user: dict = Depends(get_current_user)
 ):
 
-    if not database.return_by_username(message.receiver):
+    if not database.return_user_by_username(message.receiver):
         raise HTTPException(status_code=404, detail="Receiver not found")
 
     message = {
@@ -262,72 +332,8 @@ def get_all_my_messages(current_user: dict = Depends(get_current_user)):
 
     return messages
 
-@app.post("/posts")
-def upload_post(
-    post: UploadPostRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    post.created_by_id = current_user["user_id"]
-    database.add_post(post)
 
 @app.delete("/messages")
 def delete_message_by_rowid(rowid: int):
     database.delete_message_by_rowid(rowid)
 
-@app.get("/posts")
-def get_all_posts():
-    return database.get_all_posts()
-
-@app.get("/forget-password")
-def send_forget_password_verification_code(email):
-    email = email.lower()
-
-    if not database.return_by_email(email):
-        # if return_by_email is Empty
-        raise HTTPException(status_code=400, detail="Email doesn't exist")
-
-    
-    now = datetime.datetime.now()
-    verification_code = f"{secrets.randbelow(1_000_000):06d}"
-    expires = now + datetime.timedelta(minutes=10)
-
-    database.set_new_verification_code_for_user(email, verification_code, expires)
-
-    email_service.send_forget_password_verification_code_email(email, verification_code)
-
-    return {"message": "Verification code sent. check your email"}
-
-@app.post("/verify-forgotten-password-email")
-def verify_forgotten_password_email(data: VerifyForgetPasswordRequest):
-    data.email = data.email.lower()
-
-    user = database.return_by_email(data.email)
-
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    
-    if user[4] == 1: # [4] is is_user_verified
-        raise HTTPException(status_code=400, detail="email already verified")
-
-    if user[6] != data.code: # [6] is verifictaion_code
-        raise HTTPException(status_code=400, detail="Invalid verification code")
-
-    expires = datetime.datetime.fromisoformat(user[5]) # [5] is verification_expires
-
-    if datetime.datetime.now() > expires:
-        raise HTTPException(status_code=400, detail="Verification code expired")
-
-    new_hashed_password = pwd_context.hash(data.new_password)
-
-    database.set_users_password(data.email, new_hashed_password)
-    database.verify_user_by_email(data.email)
-
-    return { "message": "Email verified successfully, new password set" }
-
-
-@app.get("/me")
-def get_me(
-    current_user: dict = Depends(get_current_user)
-):
-    return current_user
