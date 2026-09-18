@@ -335,11 +335,11 @@ def get_all_my_messages_with_user(
     messages = database.return_all_messages_for(current_user["username"])
     message_with_user = []
 
-    if not database.return_user_by_username(username):
-        raise HTTPException(status_code=404, detail="User doesn't exist")
-
     if username.lower() == "all":
         return messages
+
+    if not database.return_user_by_username(username):
+        raise HTTPException(status_code=404, detail="User doesn't exist")
 
     for m in messages:
         if m[5] == username or m[6] == username:
