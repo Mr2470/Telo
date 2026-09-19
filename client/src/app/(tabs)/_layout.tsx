@@ -8,14 +8,14 @@ export default function AuthLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: "#9c9e9d",
+          backgroundColor: "black",
         },
         tabBarActiveTintColor: "white",
-        tabBarInactiveTintColor: "black",
+        tabBarInactiveTintColor: "white",
       }}
     >
       <Tabs.Screen
-        name="main"
+        name="main_page"
         options={{
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
@@ -28,7 +28,7 @@ export default function AuthLayout() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="profile_page"
         options={{
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
