@@ -8,10 +8,10 @@ export default function AuthLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: "#9c9e9d",
+          backgroundColor: "black",
         },
         tabBarActiveTintColor: "white",
-        tabBarInactiveTintColor: "black",
+        tabBarInactiveTintColor: "white",
       }}
     >
       <Tabs.Screen

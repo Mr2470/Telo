@@ -6,6 +6,7 @@ export default function main() {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "blue",
+    backgroundColor: "black",
+    flex: 1,
   },
 });
