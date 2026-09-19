@@ -1,24 +1,28 @@
 import ChatBox from "@/components/chatboxes";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
 import Messages from "../../../../script/main/messages";
+
 export default function chatpage() {
   const [search, setSearch] = useState("");
   const [messages, setMessages] = useState<any[]>([]);
 
-  const { username, profile_photo } = useLocalSearchParams<{
+  const scrollViewRef = useRef<ScrollView>(null);
+
+  const { username } = useLocalSearchParams<{
     username: string;
-    profile_photo: string;
   }>();
+
   useEffect(() => {
     const messagesInstance = new Messages();
 
@@ -40,15 +44,38 @@ export default function chatpage() {
 
     return () => clearInterval(interval);
   }, [username]);
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    const timer = setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({
+        animated: false,
+      });
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [messages]);
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === "android" ? "padding" : "height"}
     >
       <View style={styles.chatContainer}>
-        {messages.map((message) => (
-          <ChatBox key={message[1]} sender={message[5]} content={message[2]} />
-        ))}
+        <ScrollView
+          ref={scrollViewRef}
+          style={styles.messagesContainer}
+          contentContainerStyle={styles.messagesContent}
+        >
+          {messages.map((message) => (
+            <ChatBox
+              key={message[1]}
+              sender={message[5]}
+              content={message[2]}
+            />
+          ))}
+        </ScrollView>
 
         <View style={styles.sendbar}>
           <TextInput
@@ -60,12 +87,20 @@ export default function chatpage() {
           />
 
           <Pressable
-            onPress={() => {
-              const messagesInstance = new Messages();
-              messagesInstance.send_msg(username, search);
-              console.log(`messages ${messages} was sent to ${username}`);
-            }}
             style={styles.sendButton}
+            onPress={async () => {
+              if (!search.trim()) return;
+
+              try {
+                const messagesInstance = new Messages();
+
+                await messagesInstance.send_msg(username, search);
+
+                setSearch("");
+              } catch (error) {
+                console.error("Error sending message:", error);
+              }
+            }}
           >
             <Ionicons name="send-outline" size={20} color="white" />
           </Pressable>
@@ -81,15 +116,20 @@ const styles = StyleSheet.create({
     backgroundColor: "black",
   },
 
-  header: {},
-
   chatContainer: {
-    height: "100%",
-    width: "100%",
-    backgroundColor: "blue",
     flex: 1,
+    width: "100%",
+  },
+
+  messagesContainer: {
+    flex: 1,
+    width: "100%",
+  },
+
+  messagesContent: {
+    paddingTop: 10,
+    paddingBottom: 10,
     alignItems: "center",
-    justifyContent: "flex-end",
   },
 
   sendbar: {
@@ -102,6 +142,7 @@ const styles = StyleSheet.create({
     paddingLeft: 18,
     paddingRight: 8,
     marginBottom: 10,
+    alignSelf: "center",
   },
 
   input: {
@@ -116,9 +157,5 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     justifyContent: "center",
     alignItems: "center",
-  },
-
-  label: {
-    color: "white",
   },
 });

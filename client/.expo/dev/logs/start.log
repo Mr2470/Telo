@@ -8005,3 +8005,34 @@
 {"_e":"metro:client_log","_t":1789838377480,"level":"log","data":["{\"username\": \"radin\"}"]}
 {"_e":"metro:client_log","_t":1789838381839,"level":"log","data":["messages 1,a3a2e8c1-19b2-48c9-a1d6-3bde9ba88876,salam,,,radin,arta,0,2026-09-18T14:47:36.969653,2,72615e1d-f412-46e1-b795-b52ab90c52e7,hello my name is radin and i am a idiot,,,radin,arta,0,2026-09-18T12:17:54.458016,3,78ed22b7-14ee-4e9a-9864-b7c414478018,hello my name is radin and i am a idiot,,,radin,arta,0,2026-09-18T12:18:20.599441,4,b3c95cc5-364c-4412-b781-3afabf05c9dc,hello my name is radin and i am a idiot,,,radin,arta,0,2026-09-18T12:20:01.176325,5,3bd3c636-13cf-4855-86f7-7ec4b62b400b,hello my name is radin and i am a idiot,,,radin,arta,0,2026-09-18T12:20:01.580387,8,b60dff5b-ee1a-41df-b35b-441cf355d91a,hello my name is radin and i am a idiot,,,radin,arta,0,2026-09-18T13:02:57.510245,9,f4e158e6-7e8a-4683-ae01-a099b953fa14,hello my name is radin and i am a idiot,,,radin,arta,0,2026-09-18T13:03:07.081532,11,1b4aaeca-4e92-40c4-b2e0-a5d39cf2b217,fuck you baba,,,arta,radin,0,2026-09-18T16:45:57.035872 was sent to arta"]}
 {"_e":"metro:client_log","_t":1789838381871,"level":"log","data":["{\"message\":\"Message sent successfully\"}"]}
+{"_e":"root:init","_t":1789840862464,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789840862464,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789840862465,"mode":"development","files":[],"env":{}}
+{"_e":"root:init","_t":1789840925992,"format":"v0-jsonl","version":"57.0.24"}
+{"_e":"env:mode","_t":1789840925992,"nodeEnv":"development","babelEnv":"development","mode":"development"}
+{"_e":"env:load","_t":1789840925994,"mode":"development","files":[],"env":{}}
+{"_e":"devserver:start","_t":1789840926205,"mode":"development","web":true,"baseUrl":"","asyncRoutes":false,"routerRoot":"../../../src/app","serverComponents":false,"serverActions":false,"serverRendering":true,"apiRoutes":false,"exporting":false}
+{"_e":"metro:config","_t":1789840926381,"serverRoot":"../../..","projectRoot":"../../..","exporting":false,"flags":{"autolinkingModuleResolution":false,"serverActions":false,"serverComponents":false,"reactCompiler":true,"optimizeGraph":false,"treeshaking":false,"logbox":false}}
+{"_e":"expo:dev-tools-plugin:load","_t":1789840926506,"plugins":[]}
+{"_e":"metro:instantiate","_t":1789840929302,"atlas":false,"workers":10,"host":"::","port":8081}
+{"_e":"metro:bundling:started","_t":1789840930461,"id":"1","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789840930461,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789840930464,"id":"1","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1789840930564,"id":"1","progress":0.09453330363109824,"total":335,"current":103}
+{"_e":"metro:bundling:progress","_t":1789840930664,"id":"1","progress":0.3286137368655929,"total":628,"current":360}
+{"_e":"metro:bundling:progress","_t":1789840930764,"id":"1","progress":0.4187677794400412,"total":921,"current":596}
+{"_e":"metro:bundling:progress","_t":1789840930875,"id":"1","progress":0.732010066542116,"total":1094,"current":936}
+{"_e":"metro:bundling:progress","_t":1789840930975,"id":"1","progress":0.9334813218186242,"total":1271,"current":1228}
+{"_e":"metro:bundling:done","_t":1789840931124,"id":"1","total":1271,"ms":663.230581}
+{"_e":"metro:client_log","_t":1789840938699,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:client_log","_t":1789840957129,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:client_log","_t":1789840959444,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:client_log","_t":1789841042646,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:client_log","_t":1789841084623,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:bundling:started","_t":1789841091123,"id":"2","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1789841091123,"id":"2","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1789841091164,"id":"2","total":1,"ms":41.124734}
+{"_e":"metro:client_log","_t":1789841093968,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:client_log","_t":1789841105885,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:client_log","_t":1789841129527,"level":"log","data":["{\"username\": \"arta\"}"]}
+{"_e":"metro:client_log","_t":1789841171162,"level":"log","data":["{\"username\": \"arta\"}"]}
