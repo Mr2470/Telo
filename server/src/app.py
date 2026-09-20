@@ -192,22 +192,25 @@ def get_all_my_contacts(
 
 @app.get("/contacts/search/{query}")
 def search_in_contacts(
-    query: str, 
+    query: str,
     current_user: dict = Depends(get_current_user)
-):  
+):
     query = query.lower().strip()
+
     if not query:
         return []
 
-    contacts = database.get_all_users(current_user)
-    searched_contacts = []
-    for contact in contacts:
-        contact_name = contact[1]
-        
-        if contact_name.startswith(query):
-            searched_contacts.append(contact)
-        
-    return searched_contacts
+    users = get_all_users()
+
+    searched_users = []
+
+    for user in users:
+        username = user[1]
+
+        if username.lower().startswith(query):
+            searched_users.append(user)
+
+    return searched_users
     
 
 
