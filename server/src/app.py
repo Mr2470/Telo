@@ -205,14 +205,12 @@ def search_in_contacts(
     searched_users = []
 
     for user in users:
-        username = user[1]
+        username = user[2]
 
         if username.lower().startswith(query):
             searched_users.append(user)
 
     return searched_users
-    
-
 
 @app.delete("/users/{rowid}")
 def delete_user_by_rowid(rowid: int):
