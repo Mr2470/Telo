@@ -21,7 +21,7 @@ export default class verify {
       body: JSON.stringify(data),
     });
 
-    console.log("STATUS:", response.status);
+    // console.log("STATUS:", response.status);
 
     const text = await response.text();
 

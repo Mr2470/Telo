@@ -24,8 +24,8 @@ export default class register_usr {
 
     const result = await response.json();
 
-    console.log("STATUS:", response.status);
-    console.log("RESULT:", result);
+    // console.log("STATUS:", response.status);
+    // console.log("RESULT:", result);
 
     await AsyncStorage.setItem("userEmail", this.email);
   }

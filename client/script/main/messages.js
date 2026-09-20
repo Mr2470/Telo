@@ -1,13 +1,36 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-export default class Messages {
-  async get_all_messages() {
-    const tocken = await AsyncStorage.getItem("access_tocken");
 
-    if (!tocken) {
+export default class Messages {
+  async get_contacts() {
+    const token = await AsyncStorage.getItem("access_token");
+
+    if (!token) {
+      console.log("NO ACCESS TOKEN");
       return null;
     }
 
-    const tocken_json = JSON.parse(tocken);
+    const response = await fetch("http://194.48.198.64:8080/contacts", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+
+  async get_all_messages() {
+    const token = await AsyncStorage.getItem("access_token");
+
+    if (!token) {
+      console.log("NO ACCESS TOKEN");
+      return null;
+    }
 
     const response = await fetch(
       `http://194.48.198.64:8080/messages?username=${encodeURIComponent("all")}`,
@@ -15,7 +38,7 @@ export default class Messages {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${tocken_json.access_token}`,
+          Authorization: `Bearer ${token}`,
         },
       },
     );
@@ -24,47 +47,61 @@ export default class Messages {
       throw new Error(`HTTP ${response.status}`);
     }
 
-    const result = await response.text();
-
-    return result;
+    return await response.text();
   }
+
   async send_msg(receiver, content) {
     const data = {
-      receiver: receiver,
-      content: content,
+      receiver,
+      content,
     };
-    const tocken = await AsyncStorage.getItem("access_tocken");
-    if (!tocken) {
+
+    const token = await AsyncStorage.getItem("access_token");
+
+    if (!token) {
+      console.log("NO ACCESS TOKEN");
       return null;
     }
-    const tocken_json = JSON.parse(tocken);
-    const response = await fetch(`http://194.48.198.64:8080/messages`, {
+
+    const response = await fetch("http://194.48.198.64:8080/messages", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${tocken_json.access_token}`,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(data),
     });
-    console.log(await response.text());
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    return await response.json();
   }
+
   async get_usr_msg(username) {
-    const tocken = await AsyncStorage.getItem("access_tocken");
-    if (!tocken) {
+    const token = await AsyncStorage.getItem("access_token");
+
+    if (!token) {
+      console.log("NO ACCESS TOKEN");
       return null;
     }
-    const tocken_json = JSON.parse(tocken);
+
     const response = await fetch(
       `http://194.48.198.64:8080/messages?username=${encodeURIComponent(username)}`,
       {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${tocken_json.access_token}`,
+          Authorization: `Bearer ${token}`,
         },
       },
     );
-    const result = await response.json();
-    return result;
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    return await response.json();
   }
 }

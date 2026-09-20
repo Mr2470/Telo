@@ -3,119 +3,59 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import Messages from "../../script/main/messages";
 
 type User = {
-  id: number;
+  id: string;
   username: string;
   profile_photo: string;
 };
 
 type UsersContextType = {
   users: User[];
-  removeUser: (id: number) => void;
+  removeUser: (id: string) => void;
 };
 
 const UsersContext = createContext<UsersContextType | null>(null);
 
 export function UsersProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<User[]>([]);
-  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
-
-  // Get logged-in username
-  useEffect(() => {
-    const loadUsername = async () => {
-      try {
-        const username = await AsyncStorage.getItem("username");
-
-        if (username) {
-          setCurrentUsername(username);
-          console.log({ username });
-        }
-      } catch (error) {
-        console.log("Error loading username:", error);
-      }
-    };
-
-    loadUsername();
-  }, []);
 
   useEffect(() => {
-    if (!currentUsername) {
-      return;
-    }
-
     const messages = new Messages();
+
     const updateUsers = async () => {
       try {
-        const result = await messages.get_all_messages();
+        // console.log("CALLING /contacts
+        // ");
 
-        if (!result) {
+        const contacts = await messages.get_contacts();
+
+        if (!contacts) {
           setUsers([]);
           return;
         }
 
-        const messageList = JSON.parse(result);
-
         const savedHiddenUsers = await AsyncStorage.getItem("hidden_users");
 
-        let hiddenUsers: string[] = savedHiddenUsers
+        const hiddenUsers: string[] = savedHiddenUsers
           ? JSON.parse(savedHiddenUsers)
           : [];
 
-        const usernames = new Set<string>();
-
-        /*
-         * Find every person involved in a conversation
-         */
-        for (const message of messageList) {
-          const sender = message[5];
-          const receiver = message[6];
-
-          if (sender === currentUsername) {
-            usernames.add(receiver);
-          }
-
-          if (receiver === currentUsername) {
-            usernames.add(sender);
-          }
-        }
-
-        const usersToRestore = new Set<string>();
-
-        for (const message of messageList) {
-          const sender = message[5];
-          const receiver = message[6];
-
-          if (receiver === currentUsername && hiddenUsers.includes(sender)) {
-            usersToRestore.add(sender);
-          }
-        }
-        if (usersToRestore.size > 0) {
-          hiddenUsers = hiddenUsers.filter(
-            (username) => !usersToRestore.has(username),
+        const newUsers: User[] = contacts
+          .map((user: any[]) => ({
+            id: user[0],
+            username: user[1],
+            profile_photo: user[7] ?? "",
+          }))
+          .filter(
+            (user: User) =>
+              !hiddenUsers.some(
+                (hiddenUsername) =>
+                  hiddenUsername.toLowerCase() === user.username.toLowerCase(),
+              ),
           );
-
-          await AsyncStorage.setItem(
-            "hidden_users",
-            JSON.stringify(hiddenUsers),
-          );
-        }
-        const visibleUsers = Array.from(usernames).filter(
-          (username) => !hiddenUsers.includes(username),
-        );
-
-        const newUsers: User[] = visibleUsers.map((username, index) => ({
-          id: index + 1,
-          username: username,
-          profile_photo: "",
-        }));
-
-        // console.log("Current user:", currentUsername);
-        // console.log("Messages:", messageList);
-        // console.log("Hidden users:", hiddenUsers);
-        // console.log("Users:", newUsers);
 
         setUsers(newUsers);
       } catch (error) {
-        console.log("Error updating users:", error);
+        // console.log("ERROR GETTING CONTACTS:", error);
       }
     };
 
@@ -126,9 +66,9 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
     return () => {
       clearInterval(interval);
     };
-  }, [currentUsername]);
+  }, []);
 
-  async function removeUser(id: number) {
+  async function removeUser(id: string) {
     const user = users.find((user) => user.id === id);
 
     if (!user) {
@@ -142,7 +82,11 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
         ? JSON.parse(savedHiddenUsers)
         : [];
 
-      if (!hiddenUsers.includes(user.username)) {
+      if (
+        !hiddenUsers.some(
+          (username) => username.toLowerCase() === user.username.toLowerCase(),
+        )
+      ) {
         hiddenUsers.push(user.username);
       }
 
@@ -152,17 +96,12 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
         currentUsers.filter((currentUser) => currentUser.id !== id),
       );
     } catch (error) {
-      console.log("Error hiding user:", error);
+      // console.log("ERROR HIDING USER:", error);
     }
   }
 
   return (
-    <UsersContext.Provider
-      value={{
-        users,
-        removeUser,
-      }}
-    >
+    <UsersContext.Provider value={{ users, removeUser }}>
       {children}
     </UsersContext.Provider>
   );

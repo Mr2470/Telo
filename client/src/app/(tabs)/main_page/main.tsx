@@ -13,8 +13,10 @@ import {
 import { useUsers } from "../../../contex/usercontex";
 export default function Main() {
   const { users, removeUser } = useUsers();
+
+  // console.log("MAIN USERS:", users);
   const [selectedUser, setSelectedUser] = useState<{
-    id: number;
+    id: string;
     username: string;
     profile_photo: string;
   } | null>(null);

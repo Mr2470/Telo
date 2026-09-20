@@ -2,12 +2,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-type UsrProps = {
+type ChatBoxProps = {
   sender: string;
   content: string;
 };
 
-export default function ChatBox({ sender, content }: UsrProps) {
+export default function ChatBox({ sender, content }: ChatBoxProps) {
   const [currentUsername, setCurrentUsername] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,17 +26,14 @@ export default function ChatBox({ sender, content }: UsrProps) {
     loadUsername();
   }, []);
 
-  if (sender === currentUsername) {
-    return (
-      <View style={styles.myContainer}>
-        <Text style={styles.myMessage}>{content}</Text>
-      </View>
-    );
-  }
+  const isMine =
+    sender?.trim().toLowerCase() === currentUsername?.trim().toLowerCase();
 
   return (
-    <View style={styles.otherContainer}>
-      <Text style={styles.otherMessage}>{content}</Text>
+    <View style={isMine ? styles.myContainer : styles.otherContainer}>
+      <Text style={isMine ? styles.myMessage : styles.otherMessage}>
+        {content}
+      </Text>
     </View>
   );
 }
@@ -48,6 +45,7 @@ const styles = StyleSheet.create({
     margin: 5,
     padding: 10,
     borderRadius: 15,
+    maxWidth: "80%",
   },
 
   otherContainer: {
@@ -56,6 +54,7 @@ const styles = StyleSheet.create({
     margin: 5,
     padding: 10,
     borderRadius: 15,
+    maxWidth: "80%",
   },
 
   myMessage: {
