@@ -199,7 +199,7 @@ def search_in_contacts(
     if not query:
         return []
 
-    contacts = get_all_my_contacts(current_user)
+    contacts = database.get_all_users(current_user)
     searched_contacts = []
     for contact in contacts:
         contact_name = contact[1]
