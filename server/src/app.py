@@ -167,6 +167,50 @@ def get_current_user(
 def get_all_users():
     return database.get_all_users()
 
+@app.get("/contacts")
+def get_all_my_contacts(
+    current_user: dict = Depends(get_current_user)
+):
+    messages = database.return_all_messages_for(current_user["username"])
+    username = current_user["username"]
+
+    contact_names = []
+    for message in messages:
+        sender = message[5]
+        receiver = message[6]
+
+        if sender != username and sender not in contact_names:
+            contact_names.append(sender)
+        if receiver != username and receiver not in contact_names:
+            contact_names.append(receiver)
+
+    contacts = []
+    for contact_name in contact_names:
+        contacts.append(database.return_user_by_username(contact_name))
+
+    return contacts
+
+@app.get("/contacts/search/{query}")
+def search_in_contacts(
+    query: str, 
+    current_user: dict = Depends(get_current_user)
+):  
+    query = query.lower().strip()
+    if not query:
+        return []
+
+    contacts = get_all_my_contacts(current_user)
+    searched_contacts = []
+    for contact in contacts:
+        contact_name = contact[1]
+        
+        if contact_name.startswith(query):
+            searched_contacts.append(contact)
+        
+    return searched_contacts
+    
+
+
 @app.delete("/users/{rowid}")
 def delete_user_by_rowid(rowid: int):
     database.delete_user_by_rowid(rowid)
