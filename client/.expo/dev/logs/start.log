@@ -4153,3 +4153,6 @@
 {"_e":"metro:bundling:started","_t":1790017003270,"id":"2i","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
 {"_e":"metro:bundling:progress","_t":1790017003270,"id":"2i","progress":0,"total":1,"current":0}
 {"_e":"metro:bundling:done","_t":1790017003318,"id":"2i","total":1,"ms":47.514478}
+{"_e":"metro:bundling:started","_t":1790021949410,"id":"2k","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1790021949410,"id":"2k","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1790021949456,"id":"2k","total":1,"ms":45.66261}
