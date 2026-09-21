@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -11,10 +12,10 @@ import {
   View,
 } from "react-native";
 import { useUsers } from "../../../contex/usercontex";
+
 export default function Main() {
   const { users, removeUser } = useUsers();
 
-  // console.log("MAIN USERS:", users);
   const [selectedUser, setSelectedUser] = useState<{
     id: string;
     username: string;
@@ -23,22 +24,37 @@ export default function Main() {
 
   return (
     <View style={styles.container}>
-      <ScrollView>
-        <View style={styles.header}>
-          <View style={styles.labelContainer}>
-            <Text style={styles.label}>Telo</Text>
-          </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <View style={styles.header_image}>
+          <Image
+            source={require("../../../../public/logo3.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+        </View>
 
+        <View style={styles.header}>
           <Pressable
-            style={styles.searchButton}
+            style={({ pressed }) => [
+              styles.searchButton,
+              pressed && styles.searchButtonPressed,
+            ]}
             onPress={() => {
               router.push("/main_page/search");
             }}
           >
-            <Ionicons name="search-outline" size={20} color="#626572" />
+            <Ionicons name="search-outline" size={21} color="#777887" />
 
             <Text style={styles.placeholder}>Search</Text>
           </Pressable>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Messages</Text>
+          <Text style={styles.userCount}>{users.length}</Text>
         </View>
 
         <View style={styles.body}>
@@ -94,50 +110,83 @@ export default function Main() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
+  },
+
+  scrollContent: {
+    paddingBottom: 20,
+  },
+
+  header_image: {
+    height: 145,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 15,
+  },
+
+  logo: {
+    width: 175,
+    height: 175,
   },
 
   header: {
-    padding: 10,
-    height: 200,
+    height: 105,
     alignItems: "center",
-  },
-
-  labelContainer: {},
-
-  label: {
-    marginTop: 35,
-    color: "white",
-    fontSize: 30,
-    fontWeight: "bold",
+    justifyContent: "center",
   },
 
   searchButton: {
-    marginTop: 45,
-    height: 45,
-    width: "90%",
+    height: 48,
+    width: "88%",
     backgroundColor: "#292932",
     borderRadius: 25,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
+    paddingHorizontal: 17,
+
+    borderWidth: 1,
+    borderColor: "#33333D",
+  },
+
+  searchButtonPressed: {
+    opacity: 0.75,
   },
 
   placeholder: {
     marginLeft: 10,
-    color: "#626572",
+    color: "#777887",
     fontSize: 16,
   },
 
+  sectionHeader: {
+    height: 50,
+    paddingHorizontal: 28,
+    flexDirection: "row",
+    alignItems: "center",
+
+    borderTopWidth: 1,
+    borderColor: "#29282F",
+  },
+
+  sectionTitle: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "600",
+  },
+
+  userCount: {
+    marginLeft: 8,
+    color: "#777887",
+    fontSize: 13,
+  },
+
   body: {
-    flex: 1,
-    borderTopWidth: 2,
-    borderColor: "white",
+    paddingBottom: 10,
   },
 
   modalBackground: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -147,6 +196,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#292932",
     borderRadius: 20,
     padding: 20,
+    borderWidth: 1,
+    borderColor: "#3A3944",
   },
 
   panelTitle: {

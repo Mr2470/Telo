@@ -11,6 +11,7 @@ type User = {
 type UsersContextType = {
   users: User[];
   removeUser: (id: string) => void;
+  restoreUser: (username: string) => Promise<void>;
 };
 
 const UsersContext = createContext<UsersContextType | null>(null);
@@ -23,9 +24,6 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
 
     const updateUsers = async () => {
       try {
-        // console.log("CALLING /contacts
-        // ");
-
         const contacts = await messages.get_contacts();
 
         if (!contacts) {
@@ -54,9 +52,7 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
           );
 
         setUsers(newUsers);
-      } catch (error) {
-        // console.log("ERROR GETTING CONTACTS:", error);
-      }
+      } catch (error) {}
     };
 
     updateUsers();
@@ -95,13 +91,37 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
       setUsers((currentUsers) =>
         currentUsers.filter((currentUser) => currentUser.id !== id),
       );
-    } catch (error) {
-      // console.log("ERROR HIDING USER:", error);
-    }
+    } catch (error) {}
+  }
+
+  async function restoreUser(username: string) {
+    try {
+      const savedHiddenUsers = await AsyncStorage.getItem("hidden_users");
+
+      const hiddenUsers: string[] = savedHiddenUsers
+        ? JSON.parse(savedHiddenUsers)
+        : [];
+
+      const updatedHiddenUsers = hiddenUsers.filter(
+        (hiddenUsername) =>
+          hiddenUsername.toLowerCase() !== username.toLowerCase(),
+      );
+
+      await AsyncStorage.setItem(
+        "hidden_users",
+        JSON.stringify(updatedHiddenUsers),
+      );
+    } catch (error) {}
   }
 
   return (
-    <UsersContext.Provider value={{ users, removeUser }}>
+    <UsersContext.Provider
+      value={{
+        users,
+        removeUser,
+        restoreUser,
+      }}
+    >
       {children}
     </UsersContext.Provider>
   );

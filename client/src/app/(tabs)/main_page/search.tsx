@@ -1,7 +1,7 @@
 import Usr from "@/components/usr";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Search from "../../../../script/main/search";
 
 type User = {
@@ -26,9 +26,6 @@ export default function SearchPage() {
 
         const result = await searchInstance.search_by_key(search);
 
-        console.log("SEARCH RESULT:", result);
-        console.log("IS ARRAY:", Array.isArray(result));
-
         if (!Array.isArray(result)) {
           setUsers([]);
           return;
@@ -37,12 +34,8 @@ export default function SearchPage() {
         const formattedUsers: User[] = result.map((user: any[]) => ({
           id: user[0].toString(),
           username: user[2],
-          profile_photo: user[7] ?? "",
+          profile_photo: user[8] && user[8] !== "NULL" ? user[8] : null,
         }));
-
-        setUsers(formattedUsers);
-
-        console.log("FORMATTED USERS:", formattedUsers);
 
         setUsers(formattedUsers);
       } catch (error) {
@@ -56,19 +49,34 @@ export default function SearchPage() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={20} color="#626572" />
+      <View style={styles.header}>
+        <View style={styles.searchBar}>
+          <Ionicons name="search-outline" size={21} color="#777887" />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Search"
-          placeholderTextColor="#626572"
-          value={search}
-          onChangeText={setSearch}
-        />
+          <TextInput
+            style={styles.input}
+            placeholder="Search"
+            placeholderTextColor="#777887"
+            value={search}
+            onChangeText={setSearch}
+            autoFocus
+          />
+        </View>
       </View>
 
-      <ScrollView style={styles.results}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Search Results</Text>
+
+        {search.trim() !== "" && (
+          <Text style={styles.userCount}>{users.length}</Text>
+        )}
+      </View>
+
+      <ScrollView
+        style={styles.results}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.resultsContent}
+      >
         {users.map((user) => (
           <Usr
             key={user.id}
@@ -85,30 +93,62 @@ export default function SearchPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
+  },
+
+  header: {
+    height: 145,
     alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 15,
   },
 
   searchBar: {
-    marginTop: 60,
-    height: 45,
-    width: "90%",
+    height: 48,
+    width: "88%",
     backgroundColor: "#292932",
     borderRadius: 25,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
+    paddingHorizontal: 17,
+    borderWidth: 1,
+    borderColor: "#33333D",
   },
 
   input: {
     flex: 1,
     marginLeft: 10,
-    color: "#ffffff",
+    color: "#FFFFFF",
     fontSize: 16,
   },
 
+  sectionHeader: {
+    height: 50,
+    paddingHorizontal: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderColor: "#29282F",
+  },
+
+  sectionTitle: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "600",
+  },
+
+  userCount: {
+    marginLeft: 8,
+    color: "#777887",
+    fontSize: 13,
+  },
+
   results: {
-    width: "100%",
     flex: 1,
+    width: "100%",
+  },
+
+  resultsContent: {
+    paddingBottom: 20,
   },
 });

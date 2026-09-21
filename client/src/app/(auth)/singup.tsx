@@ -19,7 +19,7 @@ export default function Signup() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Image
-          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          source={require("../../../public/logo3.png")}
           style={styles.logo}
           resizeMode="contain"
         />
@@ -54,7 +54,7 @@ export default function Signup() {
             <TextInput
               style={styles.input}
               placeholder="Password"
-              secureTextEntry
+              // secureTextEntry
               onChangeText={setPassword}
             />
           </View>
@@ -66,7 +66,7 @@ export default function Signup() {
               onChangeText={set_con_password}
               style={styles.input}
               placeholder="Confirm password"
-              secureTextEntry
+              // secureTextEntry
             />
           </View>
         </View>
@@ -104,12 +104,12 @@ export default function Signup() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
   },
 
   header: {
     height: 260,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
     alignItems: "center",
     paddingTop: 80,
   },
@@ -178,10 +178,17 @@ const styles = StyleSheet.create({
     padding: 0,
     fontSize: 14,
   },
-
+  glow: {
+    borderRadius: 14,
+    shadowColor: "#CD84EA",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: 12,
+  },
   button: {
     height: 48,
-    backgroundColor: "#407DF4",
+    backgroundColor: "#6A22FF",
 
     justifyContent: "center",
     alignItems: "center",
@@ -206,10 +213,10 @@ const styles = StyleSheet.create({
   },
 
   login: {
-    color: "#3274DB",
+    color: "#340C92",
     fontWeight: "500",
   },
   buttonPressed: {
-    backgroundColor: "grey",
+    backgroundColor: "#340C92",
   },
 });

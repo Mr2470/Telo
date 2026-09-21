@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import Messages from "../../../../script/main/messages";
+import { useUsers } from "../../../contex/usercontex";
 
 export default function chatpage() {
   const [search, setSearch] = useState("");
@@ -22,6 +23,8 @@ export default function chatpage() {
   const { username } = useLocalSearchParams<{
     username: string;
   }>();
+
+  const { restoreUser } = useUsers();
 
   useEffect(() => {
     const messagesInstance = new Messages();
@@ -95,6 +98,8 @@ export default function chatpage() {
                 const messagesInstance = new Messages();
 
                 await messagesInstance.send_msg(username, search);
+
+                await restoreUser(username);
 
                 setSearch("");
               } catch (error) {

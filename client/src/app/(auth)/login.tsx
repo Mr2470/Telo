@@ -16,7 +16,7 @@ export default function LoginScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Image
-          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          source={require("../../../public/logo3.png")}
           style={styles.logo}
           resizeMode="contain"
         />
@@ -47,7 +47,7 @@ export default function LoginScreen() {
               placeholder="Password"
               value={password}
               onChangeText={setPassword}
-              secureTextEntry
+              // secureTextEntry
             />
           </View>
         </View>
@@ -55,19 +55,20 @@ export default function LoginScreen() {
         <Pressable>
           <Text style={styles.forgot}>Forgot Password?</Text>
         </Pressable>
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.loginButton,
-            pressed && styles.buttonPressed,
-          ]}
-          onPress={async () => {
-            const person = new LoginVerification(username, password);
-            await person.verify();
-          }}
-        >
-          <Text style={styles.loginButtonText}>Log In</Text>
-        </Pressable>
+        <View style={styles.glow}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.loginButton,
+              pressed && styles.buttonPressed,
+            ]}
+            onPress={async () => {
+              const person = new LoginVerification(username, password);
+              await person.verify();
+            }}
+          >
+            <Text style={styles.loginButtonText}>Log In</Text>
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.registerContainer}>
@@ -88,12 +89,12 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
   },
 
   header: {
     height: 260,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
     alignItems: "center",
     paddingTop: 30,
   },
@@ -169,17 +170,31 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
     marginBottom: 30,
   },
+  glow: {
+    borderRadius: 14,
+    shadowColor: "#CD84EA",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 18,
+    elevation: 12,
+  },
 
   loginButton: {
-    backgroundColor: "#407df4",
+    backgroundColor: "#6A22FF",
     height: 48,
 
     justifyContent: "center",
     alignItems: "center",
 
     borderRadius: 3,
-
-    elevation: 4,
+    shadowColor: "#CD84EA",
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
+    shadowOpacity: 0.8,
+    shadowRadius: 15,
+    elevation: 10,
   },
 
   loginButtonText: {
@@ -194,10 +209,10 @@ const styles = StyleSheet.create({
   },
 
   register: {
-    color: "#3274db",
+    color: "#340C92",
     fontWeight: "500",
   },
   buttonPressed: {
-    backgroundColor: "grey",
+    backgroundColor: "#340C92",
   },
 });
