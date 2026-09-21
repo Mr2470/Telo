@@ -4142,3 +4142,14 @@
 {"_e":"metro:bundling:started","_t":1790013749922,"id":"2a","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
 {"_e":"metro:bundling:progress","_t":1790013749922,"id":"2a","progress":0,"total":1,"current":0}
 {"_e":"metro:bundling:done","_t":1790013749958,"id":"2a","total":1,"ms":35.75341}
+{"_e":"metro:bundling:started","_t":1790013948471,"id":"2c","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1790013948471,"id":"2c","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1790013948517,"id":"2c","total":1,"ms":45.980548}
+{"_e":"metro:bundling:started","_t":1790016933349,"id":"2f","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1790016933349,"id":"2f","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1790016933351,"id":"2f","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:progress","_t":1790016933451,"id":"2f","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1790016933547,"id":"2f","total":1,"ms":197.672512}
+{"_e":"metro:bundling:started","_t":1790017003270,"id":"2i","platform":"android","environment":null,"entry":"node_modules/expo-router/entry.js"}
+{"_e":"metro:bundling:progress","_t":1790017003270,"id":"2i","progress":0,"total":1,"current":0}
+{"_e":"metro:bundling:done","_t":1790017003318,"id":"2i","total":1,"ms":47.514478}

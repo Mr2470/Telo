@@ -30,31 +30,69 @@ export default function ChatBox({ sender, content }: ChatBoxProps) {
     sender?.trim().toLowerCase() === currentUsername?.trim().toLowerCase();
 
   return (
-    <View style={isMine ? styles.myContainer : styles.otherContainer}>
-      <Text style={isMine ? styles.myMessage : styles.otherMessage}>
-        {content}
-      </Text>
+    <View style={[styles.messageRow, isMine ? styles.myRow : styles.otherRow]}>
+      <View
+        style={[
+          styles.messageContainer,
+          isMine ? styles.myContainer : styles.otherContainer,
+        ]}
+      >
+        <Text
+          style={[
+            styles.message,
+            isMine ? styles.myMessage : styles.otherMessage,
+          ]}
+        >
+          {content}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  messageRow: {
+    width: "100%",
+    marginVertical: 4,
+  },
+
+  myRow: {
+    alignItems: "flex-end",
+  },
+
+  otherRow: {
+    alignItems: "flex-start",
+  },
+
+  messageContainer: {
+    maxWidth: "78%",
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 19,
+  },
+
   myContainer: {
-    backgroundColor: "purple",
-    alignSelf: "flex-end",
-    margin: 5,
-    padding: 10,
-    borderRadius: 15,
-    maxWidth: "80%",
+    backgroundColor: "#8E00A8",
+    borderBottomRightRadius: 5,
+
+    shadowColor: "#CD84EA",
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
+    shadowOpacity: 0.35,
+    shadowRadius: 7,
+    elevation: 4,
   },
 
   otherContainer: {
-    backgroundColor: "gray",
-    alignSelf: "flex-start",
-    margin: 5,
-    padding: 10,
-    borderRadius: 15,
-    maxWidth: "80%",
+    backgroundColor: "#292932",
+    borderBottomLeftRadius: 5,
+  },
+
+  message: {
+    fontSize: 16,
+    lineHeight: 22,
   },
 
   myMessage: {
@@ -62,6 +100,6 @@ const styles = StyleSheet.create({
   },
 
   otherMessage: {
-    color: "white",
+    color: "#F0F0F2",
   },
 });
