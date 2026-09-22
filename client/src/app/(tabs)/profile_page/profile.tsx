@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { File } from "expo-file-system";
+import { fetch as expoFetch } from "expo/fetch";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -16,105 +18,327 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useUsers } from "@/contex/usercontex";
 
 const API_URL = "http://194.48.198.64:8080";
 
 export default function Profile() {
-  const [username, setUsername] = useState("radin");
+  const [username, setUsername] = useState("");
   const [bio, setBio] = useState("Hey! I'm using Telo 👋");
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
 
   const [usernameModal, setUsernameModal] = useState(false);
   const [bioModal, setBioModal] = useState(false);
 
-  const [newUsername, setNewUsername] = useState(username);
-  const [newBio, setNewBio] = useState(bio);
+  const [newUsername, setNewUsername] = useState("");
+  const [newBio, setNewBio] = useState("Hey! I'm using Telo 👋");
 
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  const { users, removeUser } = useUsers();
+  /*
+   * Converts a backend/local photo path into a usable URI.
+   */
+  const getPhotoUrl = (photo: string | null) => {
+    if (!photo) {
+      return null;
+    }
 
-  const photoUrl = profilePhoto ? `${API_URL}${profilePhoto}` : null;
+    // Backend uses NULL when there is no photo.
+    if (
+      photo.trim() === "" ||
+      photo.trim() === "NULL" ||
+      photo.trim() === "null"
+    ) {
+      return null;
+    }
+
+    if (
+      photo.startsWith("http://") ||
+      photo.startsWith("https://") ||
+      photo.startsWith("file://") ||
+      photo.startsWith("content://")
+    ) {
+      return photo;
+    }
+
+    return `${API_URL}${photo.startsWith("/") ? "" : "/"}${photo}`;
+  };
+
+  const photoUrl = getPhotoUrl(profilePhoto);
+
+  /*
+   * Load the profile photo from the backend.
+   */
+  const loadProfilePhoto = async (storedUsername: string) => {
+    try {
+      const normalizedUsername = storedUsername.trim().toLowerCase();
+
+      console.log("GETTING PROFILE PHOTO FOR:", normalizedUsername);
+
+      const response = await fetch(
+        `${API_URL}/profile-photos?username=${encodeURIComponent(
+          normalizedUsername,
+        )}`,
+      );
+
+      console.log("PROFILE PHOTO STATUS:", response.status);
+
+      if (!response.ok) {
+        console.log("FAILED TO GET PROFILE PHOTO:", response.status);
+
+        setProfilePhoto(null);
+
+        return;
+      }
+
+      const data = await response.json();
+
+      console.log("PROFILE PHOTO RESPONSE:", data);
+
+      /*
+       * Expected responses:
+       *
+       * ["NULL"]
+       *
+       * or
+       *
+       * ["/profile-photos/abc.jpg"]
+       */
+
+      if (!Array.isArray(data) || data.length === 0) {
+        console.log("NO PROFILE PHOTO FOUND");
+
+        setProfilePhoto(null);
+
+        return;
+      }
+
+      const photoPath = data[0];
+
+      if (
+        !photoPath ||
+        typeof photoPath !== "string" ||
+        photoPath.trim() === "" ||
+        photoPath.trim().toLowerCase() === "null"
+      ) {
+        console.log("NO PROFILE PHOTO FOUND");
+
+        setProfilePhoto(null);
+
+        return;
+      }
+
+      console.log("PROFILE PHOTO PATH:", photoPath);
+
+      const url = getPhotoUrl(photoPath);
+
+      console.log("PROFILE PHOTO URL:", url);
+
+      setProfilePhoto(photoPath);
+    } catch (error) {
+      console.log("PROFILE PHOTO ERROR:", error);
+
+      setProfilePhoto(null);
+    }
+  };
+
+  /*
+   * Load username and profile photo.
+   */
   useEffect(() => {
     const loadProfile = async () => {
       try {
-        const token = await AsyncStorage.getItem("access_token");
+        const storedUsername = await AsyncStorage.getItem("username");
 
-        if (!token) {
-          console.log("No access token");
+        console.log("STORED USERNAME:", storedUsername);
+
+        if (!storedUsername) {
+          console.log("NO USERNAME IN ASYNC STORAGE");
           return;
         }
 
-        const response = await fetch(`${API_URL}/me`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const normalizedUsername = storedUsername.trim().toLowerCase();
 
-        if (!response.ok) {
-          console.log("Failed to get profile:", response.status);
-          return;
-        }
+        setUsername(normalizedUsername);
+        setNewUsername(normalizedUsername);
 
-        const data = await response.json();
-
-        console.log("PROFILE DATA:", data);
-
-        if (data.username) {
-          setUsername(data.username);
-          setNewUsername(data.username);
-        }
-
-        if (data.bio !== undefined && data.bio !== null) {
-          setBio(data.bio);
-          setNewBio(data.bio);
-        }
-
-        if (data.profile_photo_url) {
-          setProfilePhoto(data.profile_photo_url);
-        } else {
-          setProfilePhoto(null);
-        }
+        await loadProfilePhoto(normalizedUsername);
       } catch (error) {
-        console.log("Error loading profile:", error);
+        console.log("PROFILE LOAD ERROR:", error);
       }
     };
 
     loadProfile();
   }, []);
 
+  /*
+   * Pick and upload profile picture.
+   */
   const uploadProfilePicture = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    try {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-    if (!permission.granted) {
-      Alert.alert(
-        "Permission required",
-        "Please allow access to your photos to change your profile picture.",
-      );
-      return;
-    }
+      if (!permission.granted) {
+        Alert.alert(
+          "Permission required",
+          "Please allow access to your photos to change your profile picture.",
+        );
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.8,
-    });
+        return;
+      }
 
-    if (!result.canceled) {
-      const imageUri = result.assets[0].uri;
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+
+      const asset = result.assets[0];
+
+      console.log("SELECTED IMAGE:", asset);
+
+      if (!asset.uri) {
+        Alert.alert("Error", "Could not read the selected image.");
+
+        return;
+      }
+
+      setUploadingPhoto(true);
 
       /*
-       * For now this immediately displays the selected image.
-       *
-       * This is the local phone URI.
+       * Create an Expo File object from the selected URI.
        */
-      setProfilePhoto(imageUri);
+      const file = new File(asset.uri);
+
+      console.log("FILE URI:", file.uri);
+      console.log("FILE NAME:", file.name);
+      console.log("FILE TYPE:", file.type);
+
+      /*
+       * Create multipart/form-data.
+       *
+       * The backend expects:
+       *
+       * file: UploadFile
+       */
+      const formData = new FormData();
+
+      formData.append("file", file as any);
+
+      console.log("UPLOADING TO:", `${API_URL}/upload-profile-photo`);
+
+      /*
+       * IMPORTANT:
+       *
+       * This is /upload-profile-photo,
+       * NOT /upload-image.
+       */
+      const accessToken = await AsyncStorage.getItem("access_token");
+
+      if (!accessToken) {
+        Alert.alert("Error", "You are not logged in.");
+
+        return;
+      }
+
+      const response = await expoFetch(`${API_URL}/upload-profile-photo`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: formData,
+      });
+
+      console.log("UPLOAD STATUS:", response.status);
+
+      const responseText = await response.text();
+
+      console.log("UPLOAD RESPONSE:", responseText);
+
+      if (!response.ok) {
+        Alert.alert(
+          "Upload failed",
+          `Server returned ${response.status}\n\n${responseText}`,
+        );
+
+        return;
+      }
+
+      let uploadData: any;
+
+      try {
+        uploadData = JSON.parse(responseText);
+      } catch {
+        uploadData = null;
+      }
+
+      console.log("UPLOAD DATA:", uploadData);
+
+      /*
+       * The backend returns:
+       *
+       * {
+       *   "filename": "...jpg",
+       *   "url": "/profile-photos/....jpg"
+       * }
+       */
+
+      if (uploadData?.url) {
+        console.log("UPLOADED PHOTO URL:", uploadData.url);
+
+        /*
+         * Show the server URL immediately.
+         */
+        setProfilePhoto(uploadData.url);
+      } else {
+        /*
+         * If the backend response does not contain a URL,
+         * reload the photo from /profile-photos.
+         */
+        const storedUsername = await AsyncStorage.getItem("username");
+
+        if (storedUsername) {
+          await loadProfilePhoto(storedUsername);
+        }
+      }
+
+      /*
+       * Reload from the backend so the server is the source
+       * of truth.
+       */
+      const storedUsername = await AsyncStorage.getItem("username");
+
+      if (storedUsername) {
+        await loadProfilePhoto(storedUsername);
+      }
+
+      Alert.alert("Success", "Profile picture updated.");
+    } catch (error) {
+      console.log("UPLOAD ERROR:", error);
+
+      Alert.alert(
+        "Upload error",
+        error instanceof Error ? error.message : "Could not upload image.",
+      );
+    } finally {
+      setUploadingPhoto(false);
     }
   };
 
+  /*
+   * Save username locally.
+   *
+   * NOTE:
+   * This does NOT change the username in your backend database.
+   * Your backend needs a separate username-update endpoint for that.
+   */
   const saveUsername = async () => {
     if (!newUsername.trim()) {
       Alert.alert("Username required", "Please enter a username.");
@@ -124,18 +348,31 @@ export default function Profile() {
     setSaving(true);
 
     try {
-      const cleanedUsername = newUsername.trim();
+      const cleanedUsername = newUsername.trim().toLowerCase();
+
+      await AsyncStorage.setItem("username", cleanedUsername);
 
       setUsername(cleanedUsername);
+      setNewUsername(cleanedUsername);
 
       setUsernameModal(false);
+
+      /*
+       * Reload photo using the new username.
+       */
+      await loadProfilePhoto(cleanedUsername);
     } catch (error) {
+      console.log("USERNAME SAVE ERROR:", error);
+
       Alert.alert("Error", "Could not update username.");
     } finally {
       setSaving(false);
     }
   };
 
+  /*
+   * Save bio.
+   */
   const saveBio = async () => {
     setSaving(true);
 
@@ -143,16 +380,21 @@ export default function Profile() {
       setBio(newBio.trim());
 
       // TODO:
-      // Update bio in your database here.
+      // Update bio in backend.
 
       setBioModal(false);
     } catch (error) {
+      console.log("BIO SAVE ERROR:", error);
+
       Alert.alert("Error", "Could not update bio.");
     } finally {
       setSaving(false);
     }
   };
 
+  /*
+   * Logout.
+   */
   const logout = () => {
     Alert.alert("Log out", "Are you sure you want to log out?", [
       {
@@ -162,7 +404,13 @@ export default function Profile() {
       {
         text: "Log Out",
         style: "destructive",
-        onPress: () => {
+
+        onPress: async () => {
+          await AsyncStorage.removeItem("access_token");
+          await AsyncStorage.removeItem("username");
+
+          await AsyncStorage.setItem("logedIn", "0");
+
           router.replace("/login");
         },
       },
@@ -180,6 +428,7 @@ export default function Profile() {
           contentContainerStyle={styles.scrollContent}
         >
           {/* LOGO */}
+
           <View style={styles.logoContainer}>
             <Image
               source={require("../../../../public/logo3.png")}
@@ -189,13 +438,32 @@ export default function Profile() {
           </View>
 
           {/* PROFILE */}
+
           <View style={styles.profileSection}>
             <Pressable
               style={styles.profileImageContainer}
               onPress={uploadProfilePicture}
+              disabled={uploadingPhoto}
             >
               {photoUrl ? (
-                <Image source={{ uri: photoUrl }} style={styles.profileImage} />
+                <Image
+                  source={{ uri: photoUrl }}
+                  style={styles.profileImage}
+                  onError={(event) => {
+                    console.log(
+                      "PROFILE IMAGE ERROR:",
+                      event.nativeEvent.error,
+                    );
+
+                    console.log("PROFILE IMAGE URL:", photoUrl);
+
+                    /*
+                     * If the server image cannot be loaded,
+                     * immediately use the default icon.
+                     */
+                    setProfilePhoto(null);
+                  }}
+                />
               ) : (
                 <View style={styles.defaultProfile}>
                   <Ionicons name="person" size={70} color="#777887" />
@@ -203,7 +471,11 @@ export default function Profile() {
               )}
 
               <View style={styles.cameraButton}>
-                <Ionicons name="camera" size={18} color="white" />
+                <Ionicons
+                  name={uploadingPhoto ? "cloud-upload" : "camera"}
+                  size={18}
+                  color="white"
+                />
               </View>
             </Pressable>
 
@@ -214,14 +486,18 @@ export default function Profile() {
             <Pressable
               style={styles.changePhotoButton}
               onPress={uploadProfilePicture}
+              disabled={uploadingPhoto}
             >
               <Ionicons name="image-outline" size={18} color="#A66CFF" />
 
-              <Text style={styles.changePhotoText}>Change Profile Picture</Text>
+              <Text style={styles.changePhotoText}>
+                {uploadingPhoto ? "Uploading..." : "Change Profile Picture"}
+              </Text>
             </Pressable>
           </View>
 
           {/* BIO */}
+
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.cardTitleContainer}>
@@ -244,6 +520,7 @@ export default function Profile() {
           </View>
 
           {/* USERNAME */}
+
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.cardTitleContainer}>
@@ -266,6 +543,7 @@ export default function Profile() {
           </View>
 
           {/* SETTINGS */}
+
           <View style={styles.settingsCard}>
             <Pressable style={styles.settingRow} onPress={() => {}}>
               <View style={styles.settingLeft}>
@@ -307,6 +585,7 @@ export default function Profile() {
           </View>
 
           {/* LOG OUT */}
+
           <Pressable
             style={({ pressed }) => [
               styles.logoutButton,
@@ -324,6 +603,7 @@ export default function Profile() {
       </KeyboardAvoidingView>
 
       {/* USERNAME MODAL */}
+
       <Modal
         visible={usernameModal}
         transparent
@@ -364,6 +644,7 @@ export default function Profile() {
       </Modal>
 
       {/* BIO MODAL */}
+
       <Modal
         visible={bioModal}
         transparent
@@ -449,6 +730,7 @@ const styles = StyleSheet.create({
     shadowColor: "#8A3FFC",
     shadowOpacity: 0.8,
     shadowRadius: 12,
+
     shadowOffset: {
       width: 0,
       height: 0,
