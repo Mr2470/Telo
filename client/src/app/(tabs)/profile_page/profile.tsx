@@ -397,27 +397,6 @@ export default function Profile() {
           </View>
         </View>
       </Modal>
-
-      {/* -------------------------------- */}
-      {/* BOTTOM NAVIGATION */}
-      {/* -------------------------------- */}
-
-      <View style={styles.bottomNav}>
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.replace("/main_page")}
-        >
-          <Ionicons name="home-outline" size={27} color="white" />
-
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem}>
-          <Ionicons name="person" size={27} color="#A66CFF" />
-
-          <Text style={styles.navTextActive}>Profile</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
