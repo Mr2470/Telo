@@ -154,7 +154,6 @@ export default function Profile() {
             />
           </View>
 
-          {/* PROFILE */}
           <View style={styles.profileSection}>
             <Pressable
               style={styles.profileImageContainer}
@@ -171,7 +170,6 @@ export default function Profile() {
                 </View>
               )}
 
-              {/* Camera button */}
               <View style={styles.cameraButton}>
                 <Ionicons name="camera" size={18} color="white" />
               </View>
@@ -191,7 +189,6 @@ export default function Profile() {
             </Pressable>
           </View>
 
-          {/* BIO */}
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.cardTitleContainer}>
@@ -212,8 +209,6 @@ export default function Profile() {
 
             <Text style={styles.bio}>{bio || "No bio yet."}</Text>
           </View>
-
-          {/* USERNAME */}
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.cardTitleContainer}>
@@ -235,14 +230,8 @@ export default function Profile() {
             <Text style={styles.valueText}>@{username}</Text>
           </View>
 
-          {/* ACCOUNT SETTINGS */}
           <View style={styles.settingsCard}>
-            <Pressable
-              style={styles.settingRow}
-              onPress={() => {
-                // Add settings screen later
-              }}
-            >
+            <Pressable style={styles.settingRow} onPress={() => {}}>
               <View style={styles.settingLeft}>
                 <Ionicons name="settings-outline" size={23} color="#A66CFF" />
 
@@ -254,12 +243,7 @@ export default function Profile() {
 
             <View style={styles.separator} />
 
-            <Pressable
-              style={styles.settingRow}
-              onPress={() => {
-                // Add privacy page later
-              }}
-            >
+            <Pressable style={styles.settingRow} onPress={() => {}}>
               <View style={styles.settingLeft}>
                 <Ionicons name="shield-outline" size={23} color="#A66CFF" />
 
@@ -308,10 +292,6 @@ export default function Profile() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* -------------------------------- */}
-      {/* CHANGE USERNAME MODAL */}
-      {/* -------------------------------- */}
-
       <Modal
         visible={usernameModal}
         transparent
@@ -350,11 +330,6 @@ export default function Profile() {
           </View>
         </View>
       </Modal>
-
-      {/* -------------------------------- */}
-      {/* CHANGE BIO MODAL */}
-      {/* -------------------------------- */}
-
       <Modal
         visible={bioModal}
         transparent
@@ -422,8 +397,6 @@ const styles = StyleSheet.create({
     width: 150,
     height: 150,
   },
-
-  /* PROFILE */
 
   profileSection: {
     alignItems: "center",
@@ -512,8 +485,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  /* CARDS */
-
   card: {
     marginHorizontal: 18,
     marginBottom: 12,
@@ -565,8 +536,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
 
-  /* SETTINGS */
-
   settingsCard: {
     marginHorizontal: 18,
     marginTop: 5,
@@ -607,12 +576,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 18,
   },
 
-  /* LOGOUT */
-
   logoutButton: {
     marginHorizontal: 18,
     marginTop: 18,
-
+    marginBottom: 70,
     height: 56,
 
     borderRadius: 16,
@@ -637,8 +604,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginLeft: 9,
   },
-
-  /* MODALS */
 
   modalBackground: {
     flex: 1,
