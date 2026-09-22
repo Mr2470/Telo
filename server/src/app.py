@@ -53,8 +53,8 @@ app.mount("/profile-photos", StaticFiles(directory="uploads/profile-photos"), na
 # ------- USERS --------
 @app.post("/signup")
 def signup(user: SignupRequest):
-    user.email = user.email.lower()
-    user.username=user.username.lower()
+    user.email = user.email.lower().strip()
+    user.username=user.username.lower().strip()
 
 
     if database.return_user_by_email(user.email):
@@ -99,7 +99,7 @@ def signup(user: SignupRequest):
 
 @app.post("/login")
 def login(user: LoginRequest):
-    user.username = user.username.lower()
+    user.username = user.username.lower().strip()
     db_user = database.return_user_by_username(user.username)
     print(db_user)
 
@@ -222,7 +222,7 @@ def change_username(
     current_user: dict = Depends(get_current_user)
 ):
     username = current_user["username"]
-    new_username = name.new_username
+    new_username = name.new_username.lower().strip()
 
 
     if database.return_user_by_username(new_username):
@@ -246,7 +246,7 @@ def get_me(
 # ------- VERIFICATION -------
 @app.post("/verify-email")
 def verify_email(data: VerifyEmailRequest):
-    data.email = data.email.lower()
+    data.email = data.email.lower().strip()
 
     user = database.return_user_by_email(data.email)
 
@@ -271,7 +271,7 @@ def verify_email(data: VerifyEmailRequest):
     
 @app.get("/forget-password")
 def send_forget_password_verification_code(email):
-    email = email.lower()
+    email = email.lower().strip()
 
     if not database.return_user_by_email(email):
         # if return_user_by_email is Empty
@@ -290,7 +290,7 @@ def send_forget_password_verification_code(email):
 
 @app.post("/verify-forgotten-password-email")
 def verify_forgotten_password_email(data: VerifyForgetPasswordRequest):
-    data.email = data.email.lower()
+    data.email = data.email.lower().strip()
 
     user = database.return_user_by_email(data.email)
 
@@ -342,7 +342,7 @@ async def upload_profile_photo(
 
 @app.get("/profile-photos")
 def get_url_to_users_profile(username: str): 
-    return database.get_url_to_users_profile(username)
+    return database.get_url_to_users_profile(username.lower().strip())
 
 
 # THIS HAS TO BE USER SPECIFIC
