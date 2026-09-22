@@ -105,7 +105,16 @@ def set_users_password(email, new_hashed_password):
 
     conn.close()
 
+def change_username(username, new_username): 
+    conn = sqlite3.connect("databases/users.db")
+    c = conn.cursor()
 
+    c.execute("""UPDATE users SET 
+    username = ?
+    WHERE username = ?""", (new_username, username,))
+    conn.commit()
+
+    conn.close()
 
 # ----------------------------
 # ------- VERIFICATION -------

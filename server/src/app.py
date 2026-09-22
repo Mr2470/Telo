@@ -3,7 +3,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 import datetime
 from src import database
-from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest
+from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest, changeUsernameRequest
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 import secrets
@@ -215,6 +215,23 @@ def search_in_contacts(
 @app.delete("/users/{rowid}")
 def delete_user_by_rowid(rowid: int):
     database.delete_user_by_rowid(rowid)
+
+@app.post('/users/change-username')
+def change_username(
+    name: changeUsernameRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    username = current_user["username"]
+    new_username = name.new_username
+
+
+    if database.return_user_by_username(new_username):
+        raise HTTPException(status=401, detail="Username already exists")
+
+    database.change_username(username, new_username)
+
+    return {"message": "username changed successfully"}
+    
 
 
 @app.get("/me")
