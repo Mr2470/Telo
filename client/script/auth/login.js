@@ -28,4 +28,7 @@ export default class LoginVerification {
       console.log("LOGIN ERROR:", error);
     }
   }
+  // async get_profile_photo(){
+  //   undefined
+  // }
 }

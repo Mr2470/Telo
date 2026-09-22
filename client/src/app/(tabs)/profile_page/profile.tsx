@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Image,
@@ -15,10 +16,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useUsers } from "@/contex/usercontex";
+
+const API_URL = "http://194.48.198.64:8080";
 
 export default function Profile() {
-  // Replace these with your logged-in user's values
-  // from your user context.
   const [username, setUsername] = useState("radin");
   const [bio, setBio] = useState("Hey! I'm using Telo 👋");
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
@@ -31,9 +33,57 @@ export default function Profile() {
 
   const [saving, setSaving] = useState(false);
 
-  // -----------------------------
-  // PICK PROFILE PICTURE
-  // -----------------------------
+  const { users, removeUser } = useUsers();
+
+  const photoUrl = profilePhoto ? `${API_URL}${profilePhoto}` : null;
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const token = await AsyncStorage.getItem("access_token");
+
+        if (!token) {
+          console.log("No access token");
+          return;
+        }
+
+        const response = await fetch(`${API_URL}/me`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          console.log("Failed to get profile:", response.status);
+          return;
+        }
+
+        const data = await response.json();
+
+        console.log("PROFILE DATA:", data);
+
+        if (data.username) {
+          setUsername(data.username);
+          setNewUsername(data.username);
+        }
+
+        if (data.bio !== undefined && data.bio !== null) {
+          setBio(data.bio);
+          setNewBio(data.bio);
+        }
+
+        if (data.profile_photo_url) {
+          setProfilePhoto(data.profile_photo_url);
+        } else {
+          setProfilePhoto(null);
+        }
+      } catch (error) {
+        console.log("Error loading profile:", error);
+      }
+    };
+
+    loadProfile();
+  }, []);
 
   const uploadProfilePicture = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -56,16 +106,14 @@ export default function Profile() {
     if (!result.canceled) {
       const imageUri = result.assets[0].uri;
 
+      /*
+       * For now this immediately displays the selected image.
+       *
+       * This is the local phone URI.
+       */
       setProfilePhoto(imageUri);
-
-      // TODO:
-      // Upload imageUri to your backend/storage here.
     }
   };
-
-  // -----------------------------
-  // CHANGE USERNAME
-  // -----------------------------
 
   const saveUsername = async () => {
     if (!newUsername.trim()) {
@@ -80,9 +128,6 @@ export default function Profile() {
 
       setUsername(cleanedUsername);
 
-      // TODO:
-      // Update username in your database here.
-
       setUsernameModal(false);
     } catch (error) {
       Alert.alert("Error", "Could not update username.");
@@ -90,10 +135,6 @@ export default function Profile() {
       setSaving(false);
     }
   };
-
-  // -----------------------------
-  // CHANGE BIO
-  // -----------------------------
 
   const saveBio = async () => {
     setSaving(true);
@@ -112,10 +153,6 @@ export default function Profile() {
     }
   };
 
-  // -----------------------------
-  // LOG OUT
-  // -----------------------------
-
   const logout = () => {
     Alert.alert("Log out", "Are you sure you want to log out?", [
       {
@@ -126,9 +163,6 @@ export default function Profile() {
         text: "Log Out",
         style: "destructive",
         onPress: () => {
-          // TODO:
-          // Clear your authentication/session here.
-
           router.replace("/login");
         },
       },
@@ -154,16 +188,14 @@ export default function Profile() {
             />
           </View>
 
+          {/* PROFILE */}
           <View style={styles.profileSection}>
             <Pressable
               style={styles.profileImageContainer}
               onPress={uploadProfilePicture}
             >
-              {profilePhoto ? (
-                <Image
-                  source={{ uri: profilePhoto }}
-                  style={styles.profileImage}
-                />
+              {photoUrl ? (
+                <Image source={{ uri: photoUrl }} style={styles.profileImage} />
               ) : (
                 <View style={styles.defaultProfile}>
                   <Ionicons name="person" size={70} color="#777887" />
@@ -189,6 +221,7 @@ export default function Profile() {
             </Pressable>
           </View>
 
+          {/* BIO */}
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.cardTitleContainer}>
@@ -209,6 +242,8 @@ export default function Profile() {
 
             <Text style={styles.bio}>{bio || "No bio yet."}</Text>
           </View>
+
+          {/* USERNAME */}
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.cardTitleContainer}>
@@ -230,6 +265,7 @@ export default function Profile() {
             <Text style={styles.valueText}>@{username}</Text>
           </View>
 
+          {/* SETTINGS */}
           <View style={styles.settingsCard}>
             <Pressable style={styles.settingRow} onPress={() => {}}>
               <View style={styles.settingLeft}>
@@ -255,12 +291,7 @@ export default function Profile() {
 
             <View style={styles.separator} />
 
-            <Pressable
-              style={styles.settingRow}
-              onPress={() => {
-                // Add help page later
-              }}
-            >
+            <Pressable style={styles.settingRow} onPress={() => {}}>
               <View style={styles.settingLeft}>
                 <Ionicons
                   name="help-circle-outline"
@@ -292,6 +323,7 @@ export default function Profile() {
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {/* USERNAME MODAL */}
       <Modal
         visible={usernameModal}
         transparent
@@ -330,6 +362,8 @@ export default function Profile() {
           </View>
         </View>
       </Modal>
+
+      {/* BIO MODAL */}
       <Modal
         visible={bioModal}
         transparent
@@ -419,6 +453,7 @@ const styles = StyleSheet.create({
       width: 0,
       height: 0,
     },
+
     elevation: 10,
   },
 
@@ -446,6 +481,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
 
     backgroundColor: "#7627FF",
+
     alignItems: "center",
     justifyContent: "center",
 
@@ -488,14 +524,10 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: 18,
     marginBottom: 12,
-
     padding: 18,
-
     backgroundColor: "#15141A",
-
     borderWidth: 1,
     borderColor: "#292332",
-
     borderRadius: 18,
   },
 
@@ -539,21 +571,16 @@ const styles = StyleSheet.create({
   settingsCard: {
     marginHorizontal: 18,
     marginTop: 5,
-
     backgroundColor: "#15141A",
-
     borderWidth: 1,
     borderColor: "#292332",
-
     borderRadius: 18,
-
     overflow: "hidden",
   },
 
   settingRow: {
     height: 65,
     paddingHorizontal: 18,
-
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -581,14 +608,10 @@ const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 70,
     height: 56,
-
     borderRadius: 16,
-
     borderWidth: 1,
     borderColor: "#51272C",
-
     backgroundColor: "#1A1114",
-
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -618,7 +641,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#292932",
     borderRadius: 22,
     padding: 22,
-
     borderWidth: 1,
     borderColor: "#403B4B",
   },
@@ -632,16 +654,11 @@ const styles = StyleSheet.create({
 
   input: {
     height: 52,
-
     backgroundColor: "#1C1B22",
-
     borderWidth: 1,
     borderColor: "#45414F",
-
     borderRadius: 13,
-
     paddingHorizontal: 15,
-
     color: "#FFFFFF",
     fontSize: 16,
   },
@@ -661,13 +678,9 @@ const styles = StyleSheet.create({
 
   saveButton: {
     height: 52,
-
     marginTop: 18,
-
     backgroundColor: "#7627FF",
-
     borderRadius: 13,
-
     alignItems: "center",
     justifyContent: "center",
   },
@@ -689,16 +702,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
 
-  /* BOTTOM NAV */
-
   bottomNav: {
     height: 82,
-
     borderTopWidth: 1,
     borderColor: "#29282F",
-
     backgroundColor: "#09090C",
-
     flexDirection: "row",
     justifyContent: "space-around",
     alignItems: "center",

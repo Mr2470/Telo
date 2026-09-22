@@ -1,62 +1,67 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Tabs, usePathname } from "expo-router";
 import React from "react";
 import { StyleSheet, View } from "react-native";
+import { UsersProvider } from "@/contex/usercontex";
 
 export default function tabsLayout() {
+  const pathname = usePathname();
+
+  const isChatPage = pathname.includes("/chatpage");
+
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-
-        // Floating navbar
-        tabBarStyle: styles.tabBar,
-
-        tabBarShowLabel: false,
-
-        tabBarActiveTintColor: "#FFFFFF",
-        tabBarInactiveTintColor: "#85838F",
-
-        tabBarItemStyle: {
-          flex: 1,
-          height: 52,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="main_page"
-        options={{
-          title: "Home",
-
-          tabBarIcon: ({ size, focused }) => (
-            <View style={[styles.iconContainer, focused && styles.activeIcon]}>
-              <Ionicons
-                name={focused ? "home" : "home-outline"}
-                color={focused ? "#FFFFFF" : "#85838F"}
-                size={23}
-              />
-            </View>
-          ),
+    <UsersProvider>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: isChatPage ? styles.hiddenTabBar : styles.tabBar,
+          tabBarShowLabel: false,
+          tabBarActiveTintColor: "#FFFFFF",
+          tabBarInactiveTintColor: "#85838F",
+          tabBarItemStyle: {
+            flex: 1,
+            height: 52,
+          },
         }}
-      />
+      >
+        <Tabs.Screen
+          name="main_page"
+          options={{
+            title: "Home",
+            tabBarIcon: ({ focused }) => (
+              <View
+                style={[styles.iconContainer, focused && styles.activeIcon]}
+              >
+                <Ionicons
+                  name={focused ? "home" : "home-outline"}
+                  color={focused ? "#FFFFFF" : "#85838F"}
+                  size={23}
+                />
+              </View>
+            ),
+          }}
+        />
 
-      <Tabs.Screen
-        name="profile_page"
-        options={{
-          title: "Profile",
+        <Tabs.Screen
+          name="profile_page"
+          options={{
+            title: "Profile",
 
-          tabBarIcon: ({ size, focused }) => (
-            <View style={[styles.iconContainer, focused && styles.activeIcon]}>
-              <Ionicons
-                name={focused ? "person" : "person-outline"}
-                color={focused ? "#FFFFFF" : "#85838F"}
-                size={23}
-              />
-            </View>
-          ),
-        }}
-      />
-    </Tabs>
+            tabBarIcon: ({ focused }) => (
+              <View
+                style={[styles.iconContainer, focused && styles.activeIcon]}
+              >
+                <Ionicons
+                  name={focused ? "person" : "person-outline"}
+                  color={focused ? "#FFFFFF" : "#85838F"}
+                  size={23}
+                />
+              </View>
+            ),
+          }}
+        />
+      </Tabs>
+    </UsersProvider>
   );
 }
 
@@ -91,6 +96,10 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
 
     elevation: 12,
+  },
+
+  hiddenTabBar: {
+    display: "none",
   },
 
   iconContainer: {
