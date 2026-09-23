@@ -20,11 +20,14 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<User[]>([]);
 
   useEffect(() => {
+    console.log("🔥 UsersProvider useEffect started");
     const messages = new Messages();
 
     const updateUsers = async () => {
       try {
         const contacts = await messages.get_contacts();
+
+        console.log("🔥 contacts:", contacts);
 
         if (!contacts) {
           setUsers([]);
@@ -38,6 +41,7 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
           : [];
 
         const newUsers: User[] = contacts
+          .filter((user: any): user is any[] => Array.isArray(user))
           .map((user: any[]) => ({
             id: user[0],
             username: user[1],
@@ -51,8 +55,12 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
               ),
           );
 
+        console.log("🔥 new users:", newUsers);
+
         setUsers(newUsers);
-      } catch (error) {}
+      } catch (error) {
+        console.error("🔥 ERROR:", error);
+      }
     };
 
     updateUsers();

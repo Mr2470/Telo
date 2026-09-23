@@ -84,8 +84,6 @@ export default function Signup() {
             );
 
             await new_usr.register_usr_database();
-
-            router.push("/verification");
           }}
         >
           <Text style={styles.buttonText}>Sign Up</Text>
@@ -177,6 +175,7 @@ const styles = StyleSheet.create({
     height: 30,
     padding: 0,
     fontSize: 14,
+    color: "black",
   },
   glow: {
     borderRadius: 14,
