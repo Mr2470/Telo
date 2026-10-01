@@ -516,11 +516,11 @@ def get_all_my_messages_with_user_or_group(
         message_with_user = []
         if not database.return_user_by_username(username):
             raise HTTPException(status_code=404, detail="Contact not found")
-        
+        print("hello") 
 
 
         for m in messages:
-            if m[5] == username_or_group_id or m[6] == username_or_group_id:
+            if m[5] == username or m[6] == username:
                 message_with_user.append(m)
     
         return message_with_user
