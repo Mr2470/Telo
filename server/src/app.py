@@ -181,17 +181,20 @@ def get_all_my_contacts(
     for message in messages:
         sender = message[5]
         receiver = message[6]
+
+        if sender != username and sender not in contact_names:
+            contact_names.append(sender)
         # add is_receiver_group 
-        contact_names.append(sender)
         if receiver != username and receiver not in contact_names:
             contact_names.append(receiver)
-
     contacts = []
     for contact_name in contact_names:
         # here make a dict and return user information there
         # like:
         # id, type(user, group), username(or groupname), profile_url
         contacts.append(database.return_user_by_username(contact_name))
+    
+    return contacts
     
 @app.get("/contacts/groups")
 def get_all_my_groups(
