@@ -11,15 +11,19 @@ import secrets
 # 4. all message related 
 
 
+USERS_DB = "databases/users.db"
+MESSAGES_DB = "databases/messages.db"
+GROUPS_DB = "databases/groups.db"
+
 # ---------------------
 # ------- USERS -------
 # ---------------------
 def create_table_users():
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
     c.execute("""
     CREATE TABLE users (
-        id text PRIMARY_KEY UNIQUE,
+        id text PRIMARY KEY UNIQUE,
         username text UNIQUE,
         email text UNIQUE,
         password text,
@@ -27,22 +31,28 @@ def create_table_users():
         verification_expires text,
         verification_code text,
         profile_photo_url text,
-        created_at text
+        created_at text,
+        biography text
     )
     """)
     conn.close()
 
+
 def add_user(user: dict):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
 
     c.execute("""
     INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,(
-        user["id"], user["username"],
-        user["email"], user["password"], user["is_verified"], 
+        user["id"], 
+        user["username"],
+        user["email"],
+        user["password"], 
+        user["is_verified"], 
         user["verification_expires"],
-        user["verification_code"], user["profile_photo_url"], 
+        user["verification_code"], 
+        user["profile_photo_url"], 
         user["created_at"],)
     )
 
@@ -51,7 +61,7 @@ def add_user(user: dict):
     conn.close()
 
 def get_all_users():
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
     
     c.execute("SELECT rowid, * FROM users")
@@ -62,7 +72,7 @@ def get_all_users():
     return users
 
 def return_user_by_username(username):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
     
     c.execute("SELECT * FROM users WHERE username = ?", (username,))
@@ -74,7 +84,7 @@ def return_user_by_username(username):
 
     
 def return_user_by_email(email):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
     
     c.execute("SELECT * FROM users WHERE email = ?", (email,))
@@ -86,7 +96,7 @@ def return_user_by_email(email):
     return user
 
 def delete_user_by_rowid(rowid):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
 
     c.execute("DELETE FROM users WHERE rowid = ?", (rowid,))
@@ -95,7 +105,7 @@ def delete_user_by_rowid(rowid):
     conn.close()
 
 def set_users_password(email, new_hashed_password):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
 
     c.execute("""UPDATE users SET 
@@ -106,7 +116,7 @@ def set_users_password(email, new_hashed_password):
     conn.close()
 
 def change_username(username, new_username): 
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
 
     c.execute("""UPDATE users SET 
@@ -116,11 +126,172 @@ def change_username(username, new_username):
 
     conn.close()
 
+
+# ----------------------
+# ------- GROUPS -------
+# ----------------------
+
+def create_table_groups():
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    CREATE TABLE groups (
+    id text PRIMARY KEY UNIQUE,
+    name text,
+    description text,
+    profile_photo_url text,
+    created_by text,
+    created_at text
+    )
+    """)
+    conn.close()
+
+
+def create_table_group_members():
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    CREATE TABLE group_members (
+    group_id text PRIMARY KEY UNIQUE,
+    user_id text UNIQUE,
+    username UNIQUE,
+    role text,
+    joined_at text
+    )
+    """)
+    conn.close()
+
+def create_group(group: dict): 
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    INSERT INTO groups VALUES (?, ?, ?, ?, ?, ?) 
+    """, (
+    group["id"],
+    group["name"],
+    group["description"],
+    group["profile_photo_url"],
+    group["created_by"],
+    group["created_at"],
+    ))
+    conn.commit()
+    conn.close()
+
+def add_user_to_group(member: dict):
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    INSERT INTO group_members VALUES (?, ?, ?, ?, ?) 
+    """, (
+    member["group_id"],
+    member["user_id"],
+    member["username"],
+    member["role"],
+    member["joined_at"],
+    ))
+    conn.commit()
+    conn.close()
+
+def return_all_groups():
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    SELECT rowid,* FROM groups
+    """
+    )
+    groups = c.fetchall()
+    conn.close()
+
+    return groups
+
+def return_all_group_members():
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    SELECT rowid,* FROM group_members
+    """
+    )
+    members = c.fetchall()
+    conn.close()
+
+    return members
+
+def remove_user_from_group_rowid(group_id, rowid):
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+
+    c.execute("DELETE FROM group_members WHERE rowid = ? AND group_id = ?", (rowid, group_id, ))
+    conn.commit()
+
+    conn.close()
+
+def delete_group_rowid(rowid):
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+
+    c.execute("DELETE FROM groups WHERE rowid = ?", (rowid,))
+    conn.commit()
+
+    conn.close()
+
+def return_groups_members_rowid(rowid):
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    SELECT rowid,* FROM group_members WHERE rowid = ?
+    """, (rowid,)
+    )
+    group_members = c.fetchall()
+    conn.close()
+
+    return group_members
+
+def return_groups_members_group_id(group_id):
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    SELECT rowid,* FROM group_members WHERE group_id = ?
+    """, (group_id,)
+    )
+    group_members = c.fetchall()
+    conn.close()
+
+    return group_members
+
+def return_group_group_id(group_id):
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    SELECT rowid,* FROM groups WHERE id = ?
+    """, (group_id,))
+    group = c.fetchone()
+    conn.close()
+
+    return group
+
+def return_users_groups(user_id):
+    conn = sqlite3.connect(GROUPS_DB)
+    c = conn.cursor()
+    c.execute("""
+    SELECT group_id FROM group_members WHERE user_id = ?
+    """, (user_id,))
+
+    groups_ids = c.fetchall()
+    conn.close()
+
+
+    groups = []
+    for group_id in groups_ids:
+        groups.append(return_group_group_id(group_id[0]))
+
+    return groups
+    
+
 # ----------------------------
 # ------- VERIFICATION -------
 # ----------------------------
 def verify_user_by_email(email):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
     
     c.execute("""UPDATE users
@@ -134,7 +305,7 @@ def verify_user_by_email(email):
     conn.close()
 
 def set_new_verification_code_for_user(email, code, expires):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
 
     print("im here")
@@ -151,7 +322,7 @@ def set_new_verification_code_for_user(email, code, expires):
 # ------- PHOTOS AND PROFILES -------
 # -----------------------------------
 def update_profile_photo(username, profile_photo_url):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
 
     c.execute("UPDATE users SET profile_photo_url = ? WHERE username = ?", (profile_photo_url, username,))
@@ -160,7 +331,7 @@ def update_profile_photo(username, profile_photo_url):
     conn.close()
 
 def get_url_to_users_profile(username: str):
-    conn = sqlite3.connect("databases/users.db")
+    conn = sqlite3.connect(USERS_DB)
     c = conn.cursor()
 
     c.execute("SELECT profile_photo_url FROM users WHERE username = ?", (username, ))
@@ -177,7 +348,7 @@ def get_url_to_users_profile(username: str):
 # ------- MESSAGES -------
 # ------------------------
 def create_table_messages():
-    conn = sqlite3.connect("databases/messages.db")
+    conn = sqlite3.connect(MESSAGES_DB)
     c = conn.cursor()
     c.execute("""
     CREATE TABLE messages (
@@ -194,7 +365,7 @@ def create_table_messages():
     conn.close()
 
 def send_message(message: dict):
-    conn = sqlite3.connect("databases/messages.db")
+    conn = sqlite3.connect(MESSAGES_DB)
     c = conn.cursor()
 
     c.execute("""
@@ -212,7 +383,7 @@ def send_message(message: dict):
     conn.close()
 
 def return_all_messages_for(user_or_group_username):
-    conn = sqlite3.connect("databases/messages.db")
+    conn = sqlite3.connect(MESSAGES_DB)
     c = conn.cursor()
 
     c.execute("""Select rowid, * FROM messages 
@@ -225,7 +396,7 @@ def return_all_messages_for(user_or_group_username):
     return messages
     
 def delete_message_by_rowid(rowid):
-    conn = sqlite3.connect("databases/messages.db")
+    conn = sqlite3.connect(MESSAGES_DB)
     c = conn.cursor()
 
     c.execute("DELETE FROM messages WHERE rowid = ?", (rowid,))

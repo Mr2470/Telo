@@ -1,9 +1,9 @@
-from fastapi import FastAPI, HTTPException, Depends, UploadFile, File
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, WebSocket, WebSocketDisconnect
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 import datetime
 from src import database
-from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest, changeUsernameRequest
+from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest, changeUsernameRequest, createGroupRequest, addToGroupRequest, removeFromGroupRequest
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 import secrets
@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+from typing import Optional
 
 
 # JWT encoding
@@ -40,6 +41,8 @@ PROFILE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/images", StaticFiles(directory="uploads/images"), name="images")
 app.mount("/profile-photos", StaticFiles(directory="uploads/profile-photos"), name="profile-photos")
 
+
+connected_users = {}
 
 # ----- OVERALL FILE STRUCTURE -----
 # 1. setting up variables 
@@ -178,17 +181,25 @@ def get_all_my_contacts(
     for message in messages:
         sender = message[5]
         receiver = message[6]
-
-        if sender != username and sender not in contact_names:
-            contact_names.append(sender)
+        # add is_receiver_group 
+        contact_names.append(sender)
         if receiver != username and receiver not in contact_names:
             contact_names.append(receiver)
 
     contacts = []
     for contact_name in contact_names:
+        # here make a dict and return user information there
+        # like:
+        # id, type(user, group), username(or groupname), profile_url
         contacts.append(database.return_user_by_username(contact_name))
-
-    return contacts
+    
+@app.get("/contacts/groups")
+def get_all_my_groups(
+    current_user: dict = Depends(get_current_user)
+):
+    groups = database.return_users_groups(current_user["user_id"])
+    
+    return groups
 
 @app.get("/contacts/search/{query}")
 def search_in_contacts(
@@ -240,6 +251,99 @@ def get_me(
 ):
     return current_user
 
+@app.websocket("/ws")
+async def websocket_endpoint(
+    websocket: WebSocket,
+    current_user: dict = Depends(get_current_user)
+):
+    await websocket.accept()
+
+    username = current_user["username"]
+
+    connected_users[username] = websocket
+
+    try:
+        while True:
+            data = await websocket.receive_json()
+
+            print(data)
+    except WebSocketDisconnect:
+        connected_users.pop(username, None)
+
+# ------- GROUPS --------
+@app.post("/groups/add-member")
+def add_user_to_group(
+    request: addToGroupRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    # Check if group exists
+    does_group_exist = False
+    for group in database.return_all_groups():
+        if group[1] == request.group_id: # [1] is group_id 
+            does_group_exist = True
+    if not does_group_exist:
+        raise HTTPException(status_code=400, detail="Group doesn't exist")
+
+    # Check if user already exists
+    for member in database.return_groups_members_group_id(request.group_id):
+        if member[2] == current_user["user_id"]: # [2] is user_id
+            raise HTTPException(status_code=400, detail="User already exists in group")
+
+
+    now = datetime.datetime.now()
+    member = {
+        "group_id": request.group_id,
+        "user_id": current_user["user_id"],
+        "username": current_user["username"],
+        "role": request.role,
+        "joined_at": now.isoformat()
+    }
+    database.add_user_to_group(member)
+
+@app.post("/groups")
+def create_group(
+    group: createGroupRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    group_id = str(uuid.uuid4())
+    now = datetime.datetime.now()
+    group = {
+        "id": group_id,
+        "name": group.name,
+        "description": group.description,
+        "profile_photo_url": "NULL",
+        "created_by": current_user["username"],
+        "created_at": now.isoformat()
+    }
+
+    database.create_group(group)
+
+
+    add_to_group_request = addToGroupRequest(role="owner", group_id=group_id)
+    add_user_to_group(add_to_group_request, current_user)
+
+
+    return {"message": "group creted successfully", "group": group}
+
+@app.get("/groups")
+def get_all_groups():
+    return database.return_all_groups()
+
+@app.get("/groups/members")
+def get_all_group_members():
+    return database.return_all_group_members()
+
+@app.delete("/groups/members")
+def remove_user_from_group_rowid(remove: removeFromGroupRequest):
+    database.remove_user_from_group_rowid(remove.group_id, remove.rowid)
+
+@app.delete("/groups/{rowid}")
+def delete_group_rowid(rowid: int):
+    group_members = database.return_groups_members_rowid(rowid)
+    for member in group_members: # remove users from group
+        database.remove_user_from_group_rowid(member[1], member[0])
+
+    database.delete_group_rowid(rowid)
 
 
 
@@ -369,9 +473,17 @@ def send_message(
     message: SendMessageRequest,
     current_user: dict = Depends(get_current_user)
 ):
+    is_receiver_group = 0
+    user_found = False
+    if database.return_user_by_username(message.receiver):
+        user_found = True
+    if database.return_group_group_id(message.receiver):
+        is_receiver_group = True
 
-    if not database.return_user_by_username(message.receiver):
+    if not is_receiver_group and not user_found:
         raise HTTPException(status_code=404, detail="Receiver not found")
+
+    
 
     message = {
         "id": str(uuid.uuid4()),
@@ -380,7 +492,7 @@ def send_message(
         "file_type": None,
         "sender": current_user["username"],
         "receiver": message.receiver,
-        "is_receiver_group": 0, # NEEDS CHANGING
+        "is_receiver_group": is_receiver_group, # NEEDS CHANGING
         "created_at": datetime.datetime.now().isoformat()
     }
 
@@ -390,24 +502,37 @@ def send_message(
 
 
 @app.get("/messages")
-def get_all_my_messages_with_user(
-    username: str, 
+def get_all_my_messages_with_user_or_group(
+    username: Optional[str] = None,
+    group_id: Optional[str] = None,
     current_user: dict = Depends(get_current_user)
 ):
-    messages = database.return_all_messages_for(current_user["username"])
-    message_with_user = []
+    if username:
 
-    if username.lower() == "all":
+        messages = database.return_all_messages_for(current_user["username"])
+        message_with_user = []
+        if not database.return_user_by_username(username):
+            raise HTTPException(status_code=404, detail="Contact not found")
+        
+
+
+        for m in messages:
+            if m[5] == username_or_group_id or m[6] == username_or_group_id:
+                message_with_user.append(m)
+    
+        return message_with_user
+
+    if group_id:
+        groups = database.return_users_groups(current_user["user_id"])
+        group_messages = []
+        for group in groups:
+            messages = database.return_all_messages_for(group[1])
+            group_messages.extend(messages)
+    
         return messages
 
-    if not database.return_user_by_username(username):
-        raise HTTPException(status_code=404, detail="User doesn't exist")
 
-    for m in messages:
-        if m[5] == username or m[6] == username:
-            message_with_user.append(m)
-    
-    return message_with_user
+    raise HTTPException(status_code=400, detail="username or group_id required")
 
 @app.delete("/messages")
 def delete_message_by_rowid(rowid: int):

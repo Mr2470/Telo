@@ -30,3 +30,14 @@ class SendMessageRequest(BaseModel):
 
 class changeUsernameRequest(BaseModel):
     new_username: str
+
+class createGroupRequest(BaseModel):
+    name: str
+    description: str
+class addToGroupRequest(BaseModel):
+    role: str
+    group_id: str
+
+class removeFromGroupRequest(BaseModel):
+    group_id: str
+    rowid: int
