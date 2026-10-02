@@ -3,7 +3,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 import datetime
 from src import database
-from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest, changeUsernameRequest, createGroupRequest, addToGroupRequest, removeFromGroupRequest
+from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest, changeUsernameRequest, createGroupRequest, addToGroupRequest, removeFromGroupRequest, setSeenRequest
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 import secrets
@@ -516,7 +516,6 @@ def get_all_my_messages_with_user_or_group(
         message_with_user = []
         if not database.return_user_by_username(username):
             raise HTTPException(status_code=404, detail="Contact not found")
-        print("hello") 
 
 
         for m in messages:
@@ -537,6 +536,41 @@ def get_all_my_messages_with_user_or_group(
 
     raise HTTPException(status_code=400, detail="username or group_id required")
 
+@app.post("/messages/seen")
+def set_seen(
+    set_seen_req: setSeenRequest, 
+    current_user: dict = Depends(get_current_user)
+):
+    message_id = set_seen_req.message_id
+    username = set_seen_req.username
+    group_id = set_seen_req.group_id
+
+    now = datetime.datetime.now()
+
+    chat_messages = []
+    if username != "string": # if its a private chat
+        if not database.return_user_by_username(username):
+            raise HTTPException(status_code=400, detail="username not found")
+        chat_messages =  get_all_my_messages_with_user_or_group(username=username, current_user=current_user)
+    elif group_id != "string":
+        if not database.return_group_group_id(group_id):
+            raise HTTPException(status_code=400, detail="group not found")
+        chat_messages = get_all_my_messages_with_user_or_group(group_id=group_id, current_user=current_user)
+    else:
+        raise HTTPException(status_code=400, detail="username or group_id not set correctly")
+
+    print(chat_messages) 
+    for message in chat_messages:
+        if not message[9]: # if set_seen is not set
+            database.set_seen(message[1], now.isoformat())
+
+        
+        if message[1] == message_id: # run until we reach the last message
+            return
+
+@app.get("/messages/all")
+def get_all_my_messages(current_user: dict = Depends(get_current_user)):
+    return database.return_all_messages_for(current_user["username"])
 @app.delete("/messages")
 def delete_message_by_rowid(rowid: int):
     database.delete_message_by_rowid(rowid)

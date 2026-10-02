@@ -359,7 +359,8 @@ def create_table_messages():
         sender text,
         receiver text,
         is_receiver_group integer,
-        created_at text
+        created_at text,
+        seen_at text
     )
     """)
     conn.close()
@@ -404,6 +405,43 @@ def delete_message_by_rowid(rowid):
 
     conn.close()
 
+def set_seen(message_id, seen_at):
+    conn = sqlite3.connect(MESSAGES_DB)
+    c = conn.cursor()
+
+    c.execute("UPDATE messages SET seen_at = ? WHERE id = ?", (seen_at, message_id,))
+    conn.commit()
+
+    conn.close()
+
+# NOT TESTED
+def return_messages_private_chat(user1, user2):
+    conn = sqlite3.connect(MESSAGES_DB)
+    c = conn.cursor()
+
+    c.execute("""
+    SELECT rowid,* FROM messages WHERE (sender = ? AND receiver = ?) OR (sender = ? AND receiver = ?)
+    """, (user1, user2, user2, user1,))
+    conn.commit()
+    messages = conn.fetchall()
+
+    conn.close()
+    return messages
+
+# NOT TESTED
+def return_messages_group_chat(group_id):
+    conn = sqlite3.connect(MESSAGES_DB)
+    c = conn.cursor()
+
+    c.execute("""
+    SELECT rowid,* FROM messages WHERE receiver = ?
+    """, (group_id,))
+    conn.commit()
+    messages = conn.fetchall()
+
+    conn.close()
+    return messages
+    
     
 
 if __name__ == "__main__":

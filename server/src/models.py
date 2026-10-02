@@ -41,3 +41,8 @@ class addToGroupRequest(BaseModel):
 class removeFromGroupRequest(BaseModel):
     group_id: str
     rowid: int
+
+class setSeenRequest(BaseModel):
+    message_id: str
+    username: str
+    group_id: str
