@@ -254,25 +254,44 @@ def get_me(
 ):
     return current_user
 
+from fastapi import WebSocket, WebSocketDisconnect
+from fastapi.security import HTTPAuthorizationCredentials
+from jose import jwt
+
 @app.websocket("/ws")
-async def websocket_endpoint(
-    websocket: WebSocket,
-    current_user: dict = Depends(get_current_user)
-):
+async def websocket_endpoint(websocket: WebSocket):
+
+    auth = websocket.headers.get("Authorization")
+
+    if not auth:
+        await websocket.close(code=1008)
+        return
+
+    scheme, token = auth.split(" ", 1)
+
+    if scheme.lower() != "bearer":
+        await websocket.close(code=1008)
+        return
+
+    # Validate token here
+    current_user = get_user_from_token(token)
+
+    if not current_user:
+        await websocket.close(code=1008)
+        return
+
     await websocket.accept()
 
     username = current_user["username"]
-
     connected_users[username] = websocket
 
     try:
         while True:
             data = await websocket.receive_json()
-
             print(data)
+
     except WebSocketDisconnect:
         connected_users.pop(username, None)
-
 # ------- GROUPS --------
 @app.post("/groups/add-member")
 def add_user_to_group(

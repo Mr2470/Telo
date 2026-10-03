@@ -152,8 +152,8 @@ def create_table_group_members():
     c = conn.cursor()
     c.execute("""
     CREATE TABLE group_members (
-    group_id text PRIMARY KEY UNIQUE,
-    user_id text UNIQUE,
+    group_id text,
+    user_id text UNIQUE PRIMARY KEY,
     username UNIQUE,
     role text,
     joined_at text
@@ -447,3 +447,4 @@ def return_messages_group_chat(group_id):
 if __name__ == "__main__":
     # execute user commands if the script is called directly
     pass
+    
