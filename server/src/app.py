@@ -274,7 +274,7 @@ async def websocket_endpoint(websocket: WebSocket):
         return
 
     # Validate token here
-    current_user = get_user_from_token(token)
+    current_user = get_current_user(token)
 
     if not current_user:
         await websocket.close(code=1008)
