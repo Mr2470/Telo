@@ -1,8 +1,8 @@
+import { UsersProvider } from "@/contex/usercontex";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs, usePathname } from "expo-router";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { UsersProvider } from "@/contex/usercontex";
 
 export default function tabsLayout() {
   const pathname = usePathname();
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: "40%",
     right: "30%",
-    marginHorizontal: 50,
+    marginHorizontal: 90,
     bottom: 22,
 
     height: 68,

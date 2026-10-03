@@ -48,7 +48,7 @@ export default function ChatPage() {
 
     loadMessages();
 
-    const interval = setInterval(loadMessages, 3000);
+    const interval = setInterval(loadMessages, 5000);
 
     return () => clearInterval(interval);
   }, [username]);
@@ -74,8 +74,14 @@ export default function ChatPage() {
     >
       <View style={styles.chatContainer}>
         <View style={styles.header}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={24} color="white" />
+          <Pressable
+            style={({ pressed }) => [
+              styles.backButton,
+              pressed && styles.backButtonPressed,
+            ]}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
           </Pressable>
 
           <View style={styles.profileCircle}>
@@ -134,7 +140,6 @@ export default function ChatPage() {
                 const messagesInstance = new Messages();
 
                 await messagesInstance.send_msg(username, search);
-
                 await restoreUser(username);
 
                 setSearch("");
@@ -143,7 +148,7 @@ export default function ChatPage() {
               }
             }}
           >
-            <Ionicons name="send" size={20} color="white" />
+            <Ionicons name="send" size={19} color="#FFFFFF" />
           </Pressable>
         </View>
       </View>
@@ -164,20 +169,26 @@ const styles = StyleSheet.create({
 
   header: {
     height: 100,
-    flexDirection: "row",
-    alignItems: "flex-end",
     paddingHorizontal: 15,
     paddingBottom: 12,
+    backgroundColor: "#0C0B0F",
     borderBottomWidth: 1,
     borderBottomColor: "#292932",
-    backgroundColor: "#0C0B0F",
+    flexDirection: "row",
+    alignItems: "flex-end",
   },
+
   backButton: {
     width: 42,
     height: 42,
+    marginRight: 6,
+    borderRadius: 21,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 5,
+  },
+
+  backButtonPressed: {
+    backgroundColor: "#1A1920",
   },
 
   profileCircle: {
@@ -185,17 +196,16 @@ const styles = StyleSheet.create({
     height: 45,
     borderRadius: 23,
     backgroundColor: "#292932",
-    justifyContent: "center",
-    alignItems: "center",
     borderWidth: 1,
     borderColor: "#CD84EA",
+    justifyContent: "center",
+    alignItems: "center",
     overflow: "hidden",
   },
 
   profileImage: {
-    width: 45,
-    height: 45,
-    borderRadius: 23,
+    width: "100%",
+    height: "100%",
   },
 
   profileLetter: {
@@ -205,20 +215,21 @@ const styles = StyleSheet.create({
   },
 
   headerInfo: {
-    marginLeft: 12,
     flex: 1,
+    marginLeft: 12,
+    paddingBottom: 2,
   },
 
   username: {
-    color: "white",
+    color: "#FFFFFF",
     fontSize: 18,
     fontWeight: "bold",
   },
 
   status: {
+    marginTop: 3,
     color: "#777785",
     fontSize: 12,
-    marginTop: 2,
   },
 
   messagesContainer: {
@@ -227,43 +238,43 @@ const styles = StyleSheet.create({
   },
 
   messagesContent: {
-    paddingTop: 15,
-    paddingBottom: 15,
-    paddingHorizontal: 10,
+    paddingTop: 18,
+    paddingBottom: 18,
+    paddingHorizontal: 12,
   },
 
   sendbar: {
+    width: "92%",
     minHeight: 55,
     maxHeight: 120,
-    width: "92%",
+    marginBottom: 30,
+    paddingLeft: 20,
+    paddingRight: 7,
+    alignSelf: "center",
     backgroundColor: "#292932",
+    borderWidth: 1,
+    borderColor: "#34343F",
     borderRadius: 30,
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: 20,
-    paddingRight: 7,
-    marginBottom: 10,
-    alignSelf: "center",
-    borderWidth: 1,
-    borderColor: "#34343f",
   },
 
   input: {
     flex: 1,
-    color: "white",
-    fontSize: 16,
     paddingTop: 10,
     paddingBottom: 10,
+    color: "#FFFFFF",
+    fontSize: 16,
   },
 
   sendButton: {
     width: 43,
     height: 43,
+    marginLeft: 8,
     borderRadius: 22,
     backgroundColor: "#8E00A8",
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: 8,
   },
 
   sendButtonPressed: {

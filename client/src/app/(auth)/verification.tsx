@@ -120,6 +120,7 @@ const styles = StyleSheet.create({
     height: 30,
     padding: 0,
     fontSize: 14,
+    color: "black",
   },
   labelContainer: {
     alignItems: "center",

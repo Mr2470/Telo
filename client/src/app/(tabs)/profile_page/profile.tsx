@@ -18,9 +18,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-
 const API_URL = "http://194.48.198.64:8080";
-
 export default function Profile() {
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("Hey! I'm using Telo 👋");
@@ -34,16 +32,10 @@ export default function Profile() {
 
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-
-  /*
-   * Converts a backend/local photo path into a usable URI.
-   */
   const getPhotoUrl = (photo: string | null) => {
     if (!photo) {
       return null;
     }
-
-    // Backend uses NULL when there is no photo.
     if (
       photo.trim() === "" ||
       photo.trim() === "NULL" ||
@@ -66,9 +58,6 @@ export default function Profile() {
 
   const photoUrl = getPhotoUrl(profilePhoto);
 
-  /*
-   * Load the profile photo from the backend.
-   */
   const loadProfilePhoto = async (storedUsername: string) => {
     try {
       const normalizedUsername = storedUsername.trim().toLowerCase();
@@ -94,17 +83,6 @@ export default function Profile() {
       const data = await response.json();
 
       console.log("PROFILE PHOTO RESPONSE:", data);
-
-      /*
-       * Expected responses:
-       *
-       * ["NULL"]
-       *
-       * or
-       *
-       * ["/profile-photos/abc.jpg"]
-       */
-
       if (!Array.isArray(data) || data.length === 0) {
         console.log("NO PROFILE PHOTO FOUND");
 
@@ -141,10 +119,6 @@ export default function Profile() {
       setProfilePhoto(null);
     }
   };
-
-  /*
-   * Load username and profile photo.
-   */
   useEffect(() => {
     const loadProfile = async () => {
       try {
@@ -170,10 +144,6 @@ export default function Profile() {
 
     loadProfile();
   }, []);
-
-  /*
-   * Pick and upload profile picture.
-   */
   const uploadProfilePicture = async () => {
     try {
       const permission =
@@ -210,35 +180,13 @@ export default function Profile() {
       }
 
       setUploadingPhoto(true);
-
-      /*
-       * Create an Expo File object from the selected URI.
-       */
       const file = new File(asset.uri);
-
       console.log("FILE URI:", file.uri);
       console.log("FILE NAME:", file.name);
       console.log("FILE TYPE:", file.type);
-
-      /*
-       * Create multipart/form-data.
-       *
-       * The backend expects:
-       *
-       * file: UploadFile
-       */
       const formData = new FormData();
-
       formData.append("file", file as any);
-
       console.log("UPLOADING TO:", `${API_URL}/upload-profile-photo`);
-
-      /*
-       * IMPORTANT:
-       *
-       * This is /upload-profile-photo,
-       * NOT /upload-image.
-       */
       const accessToken = await AsyncStorage.getItem("access_token");
 
       if (!accessToken) {
@@ -281,38 +229,16 @@ export default function Profile() {
 
       console.log("UPLOAD DATA:", uploadData);
 
-      /*
-       * The backend returns:
-       *
-       * {
-       *   "filename": "...jpg",
-       *   "url": "/profile-photos/....jpg"
-       * }
-       */
-
       if (uploadData?.url) {
         console.log("UPLOADED PHOTO URL:", uploadData.url);
-
-        /*
-         * Show the server URL immediately.
-         */
         setProfilePhoto(uploadData.url);
       } else {
-        /*
-         * If the backend response does not contain a URL,
-         * reload the photo from /profile-photos.
-         */
         const storedUsername = await AsyncStorage.getItem("username");
 
         if (storedUsername) {
           await loadProfilePhoto(storedUsername);
         }
       }
-
-      /*
-       * Reload from the backend so the server is the source
-       * of truth.
-       */
       const storedUsername = await AsyncStorage.getItem("username");
 
       if (storedUsername) {
@@ -331,14 +257,6 @@ export default function Profile() {
       setUploadingPhoto(false);
     }
   };
-
-  /*
-   * Save username locally.
-   *
-   * NOTE:
-   * This does NOT change the username in your backend database.
-   * Your backend needs a separate username-update endpoint for that.
-   */
   const saveUsername = async () => {
     if (!newUsername.trim()) {
       Alert.alert("Username required", "Please enter a username.");
@@ -357,9 +275,6 @@ export default function Profile() {
 
       setUsernameModal(false);
 
-      /*
-       * Reload photo using the new username.
-       */
       await loadProfilePhoto(cleanedUsername);
     } catch (error) {
       console.log("USERNAME SAVE ERROR:", error);
@@ -369,19 +284,11 @@ export default function Profile() {
       setSaving(false);
     }
   };
-
-  /*
-   * Save bio.
-   */
   const saveBio = async () => {
     setSaving(true);
 
     try {
       setBio(newBio.trim());
-
-      // TODO:
-      // Update bio in backend.
-
       setBioModal(false);
     } catch (error) {
       console.log("BIO SAVE ERROR:", error);
@@ -392,9 +299,6 @@ export default function Profile() {
     }
   };
 
-  /*
-   * Logout.
-   */
   const logout = () => {
     Alert.alert("Log out", "Are you sure you want to log out?", [
       {
@@ -427,18 +331,6 @@ export default function Profile() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {/* LOGO */}
-
-          <View style={styles.logoContainer}>
-            <Image
-              source={require("../../../../public/logo3.png")}
-              style={styles.logo}
-              resizeMode="contain"
-            />
-          </View>
-
-          {/* PROFILE */}
-
           <View style={styles.profileSection}>
             <Pressable
               style={styles.profileImageContainer}
@@ -456,11 +348,6 @@ export default function Profile() {
                     );
 
                     console.log("PROFILE IMAGE URL:", photoUrl);
-
-                    /*
-                     * If the server image cannot be loaded,
-                     * immediately use the default icon.
-                     */
                     setProfilePhoto(null);
                   }}
                 />
@@ -521,7 +408,7 @@ export default function Profile() {
 
           {/* USERNAME */}
 
-          <View style={styles.card}>
+          {/* <View style={styles.card}>
             <View style={styles.cardHeader}>
               <View style={styles.cardTitleContainer}>
                 <Ionicons name="at-outline" size={20} color="#A66CFF" />
@@ -540,9 +427,7 @@ export default function Profile() {
             </View>
 
             <Text style={styles.valueText}>@{username}</Text>
-          </View>
-
-          {/* SETTINGS */}
+          </View> */}
 
           <View style={styles.settingsCard}>
             <Pressable style={styles.settingRow} onPress={() => {}}>
@@ -584,8 +469,6 @@ export default function Profile() {
             </Pressable>
           </View>
 
-          {/* LOG OUT */}
-
           <Pressable
             style={({ pressed }) => [
               styles.logoutButton,
@@ -601,9 +484,6 @@ export default function Profile() {
           <View style={{ height: 30 }} />
         </ScrollView>
       </KeyboardAvoidingView>
-
-      {/* USERNAME MODAL */}
-
       <Modal
         visible={usernameModal}
         transparent
@@ -642,8 +522,6 @@ export default function Profile() {
           </View>
         </View>
       </Modal>
-
-      {/* BIO MODAL */}
 
       <Modal
         visible={bioModal}
@@ -714,7 +592,9 @@ const styles = StyleSheet.create({
   },
 
   profileSection: {
+    // justifyContent: "flex-start",
     alignItems: "center",
+    marginTop: 40,
     paddingTop: 10,
     paddingBottom: 25,
   },

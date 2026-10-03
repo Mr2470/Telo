@@ -50,26 +50,41 @@ export default function SearchPage() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <Text style={styles.title}>Search</Text>
+
         <View style={styles.searchBar}>
-          <Ionicons name="search-outline" size={21} color="#777887" />
+          <Ionicons name="search-outline" size={21} color="#8B8A99" />
 
           <TextInput
             style={styles.input}
-            placeholder="Search"
+            placeholder="Search people"
             placeholderTextColor="#777887"
             value={search}
             onChangeText={setSearch}
             autoFocus
           />
+
+          {search.length > 0 && (
+            <Ionicons
+              name="close-circle"
+              size={20}
+              color="#777887"
+              onPress={() => setSearch("")}
+            />
+          )}
         </View>
       </View>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Search Results</Text>
+        <View style={styles.sectionTitleContainer}>
+          <Text style={styles.sectionTitle}>Search Results</Text>
 
-        {search.trim() !== "" && (
-          <Text style={styles.userCount}>{users.length}</Text>
-        )}
+          {search.trim() !== "" && (
+            <View style={styles.countBadge}>
+              <Text style={styles.userCount}>{users.length}</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       <ScrollView
@@ -77,14 +92,40 @@ export default function SearchPage() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.resultsContent}
       >
-        {users.map((user) => (
-          <Usr
-            key={user.id}
-            profile_photo={user.profile_photo}
-            name={user.username}
-            onLongPress={() => console.log("button pressed")}
-          />
-        ))}
+        {users.length > 0 ? (
+          users.map((user) => (
+            <Usr
+              key={user.id}
+              profile_photo={user.profile_photo}
+              name={user.username}
+              onLongPress={() => console.log("button pressed")}
+            />
+          ))
+        ) : search.trim() !== "" ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="search-outline" size={30} color="#777887" />
+            </View>
+
+            <Text style={styles.emptyTitle}>No users found</Text>
+
+            <Text style={styles.emptyText}>
+              Try searching for a different username
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="people-outline" size={30} color="#777887" />
+            </View>
+
+            <Text style={styles.emptyTitle}>Find someone</Text>
+
+            <Text style={styles.emptyText}>
+              Search for people by their username
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -97,38 +138,49 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    height: 145,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 15,
+    paddingTop: 55,
+    paddingHorizontal: 24,
+    paddingBottom: 22,
+  },
+
+  title: {
+    marginBottom: 18,
+    color: "#FFFFFF",
+    fontSize: 32,
+    fontWeight: "700",
+    letterSpacing: -0.5,
   },
 
   searchBar: {
-    height: 48,
-    width: "88%",
-    backgroundColor: "#292932",
-    borderRadius: 25,
+    height: 52,
+    width: "100%",
+    paddingHorizontal: 17,
+    backgroundColor: "#1A1920",
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: "#302E38",
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 17,
-    borderWidth: 1,
-    borderColor: "#33333D",
   },
 
   input: {
     flex: 1,
-    marginLeft: 10,
+    marginLeft: 11,
     color: "#FFFFFF",
     fontSize: 16,
   },
 
   sectionHeader: {
-    height: 50,
-    paddingHorizontal: 28,
+    height: 58,
+    paddingHorizontal: 24,
+    borderTopWidth: 1,
+    borderColor: "#211F27",
+    justifyContent: "center",
+  },
+
+  sectionTitleContainer: {
     flexDirection: "row",
     alignItems: "center",
-    borderTopWidth: 1,
-    borderColor: "#29282F",
   },
 
   sectionTitle: {
@@ -137,10 +189,21 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
+  countBadge: {
+    minWidth: 25,
+    height: 25,
+    marginLeft: 9,
+    paddingHorizontal: 7,
+    backgroundColor: "#292732",
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   userCount: {
-    marginLeft: 8,
-    color: "#777887",
-    fontSize: 13,
+    color: "#9997A7",
+    fontSize: 12,
+    fontWeight: "600",
   },
 
   results: {
@@ -149,6 +212,40 @@ const styles = StyleSheet.create({
   },
 
   resultsContent: {
-    paddingBottom: 20,
+    paddingTop: 8,
+    paddingBottom: 30,
+  },
+
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 90,
+    paddingHorizontal: 40,
+  },
+
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    marginBottom: 18,
+    backgroundColor: "#1A1920",
+    borderRadius: 32,
+    borderWidth: 1,
+    borderColor: "#302E38",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  emptyTitle: {
+    marginBottom: 7,
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+
+  emptyText: {
+    color: "#777887",
+    fontSize: 14,
+    textAlign: "center",
+    lineHeight: 21,
   },
 });

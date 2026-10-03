@@ -1,9 +1,7 @@
 import Usr from "@/components/usr";
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -15,7 +13,7 @@ import { useUsers } from "../../../contex/usercontex";
 
 export default function Main() {
   const { users, removeUser } = useUsers();
-  // console.log(users);
+
   const [selectedUser, setSelectedUser] = useState<{
     id: string;
     username: string;
@@ -28,27 +26,18 @@ export default function Main() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.header_image}>
-          <Image
-            source={require("../../../../public/logo3.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-        </View>
-
         <View style={styles.header}>
+          <View style={styles.teloContainer}>
+            <Text style={styles.teloLabel}>Telo</Text>
+          </View>
+
           <Pressable
-            style={({ pressed }) => [
-              styles.searchButton,
-              pressed && styles.searchButtonPressed,
-            ]}
+            style={styles.searchIconButton}
             onPress={() => {
               router.push("/main_page/search");
             }}
           >
-            <Ionicons name="search-outline" size={21} color="#777887" />
-
-            <Text style={styles.placeholder}>Search</Text>
+            <Text style={styles.searchIcon}>⌕</Text>
           </Pressable>
         </View>
 
@@ -117,45 +106,34 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
 
-  header_image: {
-    height: 145,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 15,
-  },
-
-  logo: {
-    width: 175,
-    height: 175,
-  },
-
   header: {
     height: 105,
+    paddingHorizontal: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  teloContainer: {},
+
+  teloLabel: {
+    marginTop: 30,
+    color: "white",
+    fontSize: 40,
+    fontWeight: "bold",
+  },
+
+  searchIconButton: {
+    width: 40,
+    height: 40,
+    marginTop: 30,
     alignItems: "center",
     justifyContent: "center",
   },
 
-  searchButton: {
-    height: 48,
-    width: "88%",
-    backgroundColor: "#292932",
-    borderRadius: 25,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 17,
-
-    borderWidth: 1,
-    borderColor: "#33333D",
-  },
-
-  searchButtonPressed: {
-    opacity: 0.75,
-  },
-
-  placeholder: {
-    marginLeft: 10,
-    color: "#777887",
-    fontSize: 16,
+  searchIcon: {
+    color: "white",
+    fontSize: 28,
   },
 
   sectionHeader: {
@@ -163,7 +141,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     flexDirection: "row",
     alignItems: "center",
-
     borderTopWidth: 1,
     borderColor: "#29282F",
   },
@@ -193,23 +170,23 @@ const styles = StyleSheet.create({
 
   panel: {
     width: "80%",
+    padding: 20,
     backgroundColor: "#292932",
     borderRadius: 20,
-    padding: 20,
     borderWidth: 1,
     borderColor: "#3A3944",
   },
 
   panelTitle: {
+    marginBottom: 20,
     color: "white",
     fontSize: 20,
     fontWeight: "bold",
-    marginBottom: 20,
   },
 
   deleteButton: {
-    backgroundColor: "#d32f2f",
     padding: 14,
+    backgroundColor: "#d32f2f",
     borderRadius: 12,
     alignItems: "center",
   },

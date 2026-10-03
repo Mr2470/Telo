@@ -1,33 +1,25 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Messages from "../../script/main/messages";
-
 type User = {
   id: string;
   username: string;
   profile_photo: string;
 };
-
 type UsersContextType = {
   users: User[];
   removeUser: (id: string) => void;
   restoreUser: (username: string) => Promise<void>;
 };
-
 const UsersContext = createContext<UsersContextType | null>(null);
-
 export function UsersProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<User[]>([]);
-
   useEffect(() => {
-    console.log("🔥 UsersProvider useEffect started");
     const messages = new Messages();
 
     const updateUsers = async () => {
       try {
         const contacts = await messages.get_contacts();
-
-        console.log("🔥 contacts:", contacts);
 
         if (!contacts) {
           setUsers([]);
@@ -54,8 +46,6 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
                   hiddenUsername.toLowerCase() === user.username.toLowerCase(),
               ),
           );
-
-        console.log("🔥 new users:", newUsers);
 
         setUsers(newUsers);
       } catch (error) {

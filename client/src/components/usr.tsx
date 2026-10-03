@@ -1,7 +1,7 @@
+import { useFonts } from "expo-font";
 import { router } from "expo-router";
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-
 type UsrProps = {
   profile_photo: string | null;
   name: string;
@@ -12,7 +12,11 @@ const API_URL = "http://194.48.198.64:8080";
 
 export default function Usr({ profile_photo, name, onLongPress }: UsrProps) {
   const photoUrl = profile_photo ? `${API_URL}${profile_photo}` : null;
+  const [fontLoaded] = useFonts({
+    gothic: require("../../assets/fonts/font1.ttf"),
+  });
 
+  if (!fontLoaded) return null;
   return (
     <Pressable
       onLongPress={onLongPress}
@@ -41,9 +45,12 @@ export default function Usr({ profile_photo, name, onLongPress }: UsrProps) {
 
         <View style={styles.box2}>
           <Text style={styles.usr_label}>{name}</Text>
+          {name === "mr2470" && (
+            <Text style={styles.a}>THE ALPHA & THE OMEGA</Text>
+          )}
         </View>
 
-        <View style={styles.box3} />
+        <View style={styles.box3}></View>
       </View>
     </Pressable>
   );
@@ -51,10 +58,21 @@ export default function Usr({ profile_photo, name, onLongPress }: UsrProps) {
 
 const styles = StyleSheet.create({
   containerP: {
-    marginTop: 30,
-    height: 70,
+    backgroundColor: "#17151D",
+    marginTop: 10,
+    marginBottom: 5,
+    height: 80,
     flexDirection: "row",
     overflow: "hidden",
+    borderRadius: 14,
+    elevation: 5,
+    shadowColor: "#8A3FFC",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
   },
 
   box1: {
@@ -65,6 +83,7 @@ const styles = StyleSheet.create({
 
   box2: {
     flex: 4,
+    alignItems: "flex-start",
   },
 
   box3: {
@@ -72,31 +91,44 @@ const styles = StyleSheet.create({
   },
 
   profilePhoto: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
   },
 
   defaultPhoto: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#282830",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#241D2D",
     justifyContent: "center",
     alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#7135A8",
   },
-
+  a: {
+    fontFamily: "gothic",
+    color: "#FF2BD6",
+    fontSize: 13,
+    letterSpacing: 1.2,
+    marginLeft: 6,
+    marginTop: 4,
+    textShadowColor: "#FF00E5",
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 8,
+  },
   defaultPhotoText: {
-    color: "#CD84EA",
+    color: "#A66CFF",
     fontSize: 22,
     fontWeight: "bold",
   },
 
   usr_label: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "white",
+    marginTop: 10,
+    // flex: 2,
+    fontSize: 19,
+    fontWeight: "600",
+    color: "#F5F2FA",
     marginLeft: 5,
-    marginTop: 4,
   },
 });
