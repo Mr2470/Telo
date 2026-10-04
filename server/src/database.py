@@ -370,7 +370,7 @@ def send_message(message: dict):
     c = conn.cursor()
 
     c.execute("""
-    INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,(
         message["id"], message["content"],
         message["file_url"], message["file_type"],
