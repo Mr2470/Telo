@@ -1,23 +1,132 @@
+import Usr from "@/components/usr";
 import { Ionicons } from "@expo/vector-icons";
-import React, { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Search from "../../../../script/main/search";
 
-export default function search() {
+type User = {
+  id: string;
+  username: string;
+  profile_photo: string;
+};
+
+export default function SearchPage() {
   const [search, setSearch] = useState("");
+  const [users, setUsers] = useState<User[]>([]);
+
+  useEffect(() => {
+    const loadUsers = async () => {
+      if (!search.trim()) {
+        setUsers([]);
+        return;
+      }
+
+      try {
+        const searchInstance = new Search();
+
+        const result = await searchInstance.search_by_key(search);
+
+        if (!Array.isArray(result)) {
+          setUsers([]);
+          return;
+        }
+
+        const formattedUsers: User[] = result.map((user: any[]) => ({
+          id: user[0].toString(),
+          username: user[2],
+          profile_photo: user[8] && user[8] !== "NULL" ? user[8] : null,
+        }));
+
+        setUsers(formattedUsers);
+      } catch (error) {
+        console.log("SEARCH ERROR:", error);
+        setUsers([]);
+      }
+    };
+
+    loadUsers();
+  }, [search]);
 
   return (
     <View style={styles.container}>
-      <View style={styles.searchBar}>
-        <Ionicons name="search-outline" size={20} color="#626572" />
+      <View style={styles.header}>
+        <Text style={styles.title}>Search</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Search"
-          placeholderTextColor="#626572"
-          value={search}
-          onChangeText={setSearch}
-        />
+        <View style={styles.searchBar}>
+          <Ionicons name="search-outline" size={21} color="#8B8A99" />
+
+          <TextInput
+            style={styles.input}
+            placeholder="Search people"
+            placeholderTextColor="#777887"
+            value={search}
+            onChangeText={setSearch}
+            autoFocus
+          />
+
+          {search.length > 0 && (
+            <Ionicons
+              name="close-circle"
+              size={20}
+              color="#777887"
+              onPress={() => setSearch("")}
+            />
+          )}
+        </View>
       </View>
+
+      <View style={styles.sectionHeader}>
+        <View style={styles.sectionTitleContainer}>
+          <Text style={styles.sectionTitle}>Search Results</Text>
+
+          {search.trim() !== "" && (
+            <View style={styles.countBadge}>
+              <Text style={styles.userCount}>{users.length}</Text>
+            </View>
+          )}
+        </View>
+      </View>
+
+      <ScrollView
+        style={styles.results}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.resultsContent}
+      >
+        {users.length > 0 ? (
+          users.map((user) => (
+            <Usr
+              key={user.id}
+              profile_photo={user.profile_photo}
+              name={user.username}
+              onLongPress={() => console.log("button pressed")}
+            />
+          ))
+        ) : search.trim() !== "" ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="search-outline" size={30} color="#777887" />
+            </View>
+
+            <Text style={styles.emptyTitle}>No users found</Text>
+
+            <Text style={styles.emptyText}>
+              Try searching for a different username
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="people-outline" size={30} color="#777887" />
+            </View>
+
+            <Text style={styles.emptyTitle}>Find someone</Text>
+
+            <Text style={styles.emptyText}>
+              Search for people by their username
+            </Text>
+          </View>
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -25,27 +134,118 @@ export default function search() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "black",
-    alignItems: "center",
+    backgroundColor: "#0C0B0F",
   },
-  searchBar: {
-    marginTop: 60,
-    height: 45,
-    width: "90%",
-    backgroundColor: "#292932",
-    borderRadius: 25,
 
+  header: {
+    paddingTop: 55,
+    paddingHorizontal: 24,
+    paddingBottom: 22,
+  },
+
+  title: {
+    marginBottom: 18,
+    color: "#FFFFFF",
+    fontSize: 32,
+    fontWeight: "700",
+    letterSpacing: -0.5,
+  },
+
+  searchBar: {
+    height: 52,
+    width: "100%",
+    paddingHorizontal: 17,
+    backgroundColor: "#1A1920",
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: "#302E38",
     flexDirection: "row",
     alignItems: "center",
-
-    paddingHorizontal: 14,
   },
 
   input: {
     flex: 1,
-    marginLeft: 10,
-
-    color: "#ffffff",
+    marginLeft: 11,
+    color: "#FFFFFF",
     fontSize: 16,
+  },
+
+  sectionHeader: {
+    height: 58,
+    paddingHorizontal: 24,
+    borderTopWidth: 1,
+    borderColor: "#211F27",
+    justifyContent: "center",
+  },
+
+  sectionTitleContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  sectionTitle: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "600",
+  },
+
+  countBadge: {
+    minWidth: 25,
+    height: 25,
+    marginLeft: 9,
+    paddingHorizontal: 7,
+    backgroundColor: "#292732",
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  userCount: {
+    color: "#9997A7",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  results: {
+    flex: 1,
+    width: "100%",
+  },
+
+  resultsContent: {
+    paddingTop: 8,
+    paddingBottom: 30,
+  },
+
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 90,
+    paddingHorizontal: 40,
+  },
+
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    marginBottom: 18,
+    backgroundColor: "#1A1920",
+    borderRadius: 32,
+    borderWidth: 1,
+    borderColor: "#302E38",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  emptyTitle: {
+    marginBottom: 7,
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+
+  emptyText: {
+    color: "#777887",
+    fontSize: 14,
+    textAlign: "center",
+    lineHeight: 21,
   },
 });

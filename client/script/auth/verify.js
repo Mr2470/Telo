@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
+import { Alert } from "react-native";
 export default class verify {
   constructor(code) {
     this.code = code;
@@ -21,14 +22,16 @@ export default class verify {
       body: JSON.stringify(data),
     });
 
-    console.log("STATUS:", response.status);
-
     const text = await response.text();
 
     console.log("RESPONSE BODY:", text);
 
     if (response.status === 200) {
       router.push("/login");
+    } else {
+      Alert.alert(
+        "verfication is either expired or not correct please contact support ",
+      );
     }
   }
 }

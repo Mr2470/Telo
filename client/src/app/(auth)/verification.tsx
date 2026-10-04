@@ -15,7 +15,7 @@ export default function Verification() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Image
-          source={require("../../../public/ChatGPT Image Sep 13, 2026, 12_29_27 AM.png")}
+          source={require("../../../public/logo3.png")}
           style={styles.logo}
           resizeMode="contain"
         />
@@ -59,12 +59,12 @@ export default function Verification() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
   },
 
   header: {
     height: 260,
-    backgroundColor: "black",
+    backgroundColor: "#0C0B0F",
     alignItems: "center",
     paddingTop: 80,
   },
@@ -120,16 +120,17 @@ const styles = StyleSheet.create({
     height: 30,
     padding: 0,
     fontSize: 14,
+    color: "black",
   },
   labelContainer: {
     alignItems: "center",
   },
   buttonPressed: {
-    backgroundColor: "grey",
+    backgroundColor: "#340C92",
   },
   button: {
     height: 48,
-    backgroundColor: "#407DF4",
+    backgroundColor: "#6A22FF",
     justifyContent: "center",
     alignItems: "center",
     borderRadius: 4,
