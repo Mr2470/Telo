@@ -43,7 +43,7 @@ def add_user(user: dict):
     c = conn.cursor()
 
     c.execute("""
-    INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,(
         user["id"], 
         user["username"],
@@ -53,7 +53,8 @@ def add_user(user: dict):
         user["verification_expires"],
         user["verification_code"], 
         user["profile_photo_url"], 
-        user["created_at"],)
+        user["created_at"], 
+        user["biography"],)
     )
 
     conn.commit()
@@ -154,7 +155,7 @@ def create_table_group_members():
     CREATE TABLE group_members (
     group_id text,
     user_id text UNIQUE PRIMARY KEY,
-    username UNIQUE,
+    username,
     role text,
     joined_at text
     )

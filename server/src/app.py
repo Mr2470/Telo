@@ -98,7 +98,8 @@ def signup(user: SignupRequest):
         "verification_expires": expires.isoformat(),
         "verification_code": verification_code,
         "profile_photo_url": "NULL",
-        "created_at": now.isoformat()
+        "created_at": now.isoformat(),
+        "biography": "Hey i'm using Telo"
     }
 
 
@@ -174,7 +175,7 @@ def get_current_user(
             "user_id": user_id,
             "username": username
         }
-    except jwt.InvalidTokenError:
+    except JWTError:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
 
