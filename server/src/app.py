@@ -528,7 +528,8 @@ def send_message(
         "sender": current_user["username"],
         "receiver": message.receiver,
         "is_receiver_group": is_receiver_group, # NEEDS CHANGING
-        "created_at": datetime.datetime.now().isoformat()
+        "created_at": datetime.datetime.now().isoformat(),
+        "seen_at": None
     }
 
     database.send_message(message)

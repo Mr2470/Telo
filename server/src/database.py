@@ -376,7 +376,8 @@ def send_message(message: dict):
         message["file_url"], message["file_type"],
         message["sender"], message["receiver"], 
         message["is_receiver_group"], 
-        message["created_at"]
+        message["created_at"],
+        message["seen_at"]
     ))
 
     conn.commit()
