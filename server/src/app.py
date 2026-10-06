@@ -243,7 +243,7 @@ def search_in_contacts(
         group_id = group[1]
 
         if group_id == query:
-            searched_users.append(user)
+            searched_users.append(group)
 
     return searched_users
 
