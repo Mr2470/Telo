@@ -217,6 +217,7 @@ def get_all_my_groups(
     
     return groups
 
+# search in users for username and in groups for group_id
 @app.get("/contacts/search/{query}")
 def search_in_contacts(
     query: str,
@@ -228,6 +229,7 @@ def search_in_contacts(
         return []
 
     users = get_all_users()
+    groups = get_all_groups()
 
     searched_users = []
 
@@ -235,6 +237,12 @@ def search_in_contacts(
         username = user[2]
 
         if username.lower().startswith(query):
+            searched_users.append(user)
+    
+    for group in groups:
+        group_id = group[1]
+
+        if group_id == query:
             searched_users.append(user)
 
     return searched_users
