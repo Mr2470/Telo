@@ -313,7 +313,25 @@ async def websocket_endpoint(websocket: WebSocket):
 
     except WebSocketDisconnect:
         connected_users.pop(username, None)
+
+# -------------------------
+# ------- BIOGRAPHY -------
+# -------------------------
+
+@app.post('users/biography/{bio}')
+def update_biography(
+    bio: str,
+    current_user: dict = Depends(get_current_user)
+):
+    username = current_user["username"]
+
+    database.update_biography(username, bio)
+
+# -----------------------
 # ------- GROUPS --------
+# -----------------------
+
+
 @app.post("/groups/add-member")
 def add_user_to_group(
     request: addToGroupRequest,

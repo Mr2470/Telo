@@ -127,6 +127,22 @@ def change_username(username, new_username):
 
     conn.close()
 
+# ------------------------- 
+# ------- BIGRAPGHY -------
+# -------------------------
+
+def update_biography(username, bio):
+    conn = sqlite3.connect(USERS_DB)
+    c = conn.cursor()
+
+    c.execute("""UPDATE users SET 
+    biography = ?
+    WHERE username = ?""", (bio, username,))
+    conn.commit()
+
+    conn.close()
+
+
 
 # ----------------------
 # ------- GROUPS -------
