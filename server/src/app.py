@@ -543,6 +543,10 @@ def send_message(
 
     if not is_receiver_group and not user_found:
         raise HTTPException(status_code=404, detail="Receiver not found")
+    
+    reply_to = None
+    if message.reply_to != "string":
+        reply_to = message.reply_to
 
     
 
@@ -555,7 +559,8 @@ def send_message(
         "receiver": message.receiver,
         "is_receiver_group": is_receiver_group, # NEEDS CHANGING
         "created_at": datetime.datetime.now().isoformat(),
-        "seen_at": None
+        "seen_at": None,
+        "reply_to": reply_to
     }
 
     database.send_message(message)
