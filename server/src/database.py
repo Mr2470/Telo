@@ -377,7 +377,8 @@ def create_table_messages():
         receiver text,
         is_receiver_group integer,
         created_at text,
-        seen_at text
+        seen_at text,
+        reply_to text
     )
     """)
     conn.close()
@@ -387,14 +388,15 @@ def send_message(message: dict):
     c = conn.cursor()
 
     c.execute("""
-    INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,(
         message["id"], message["content"],
         message["file_url"], message["file_type"],
         message["sender"], message["receiver"], 
         message["is_receiver_group"], 
         message["created_at"],
-        message["seen_at"]
+        message["seen_at"],
+        message["reply_to"]
     ))
 
     conn.commit()
@@ -459,10 +461,21 @@ def return_messages_group_chat(group_id):
 
     conn.close()
     return messages
-    
+
+ 
     
 
 if __name__ == "__main__":
     # execute user commands if the script is called directly
     pass
+    conn = sqlite3.connect(MESSAGES_DB)
+    c = conn.cursor()
+
+    c.execute("""
+    ALTER TABLE messages ADD COLUMN reply_to text
+    """,)
+    conn.commit()
+
+    conn.close()
+    
     

@@ -27,6 +27,7 @@ class VerifyForgetPasswordRequest(BaseModel):
 class SendMessageRequest(BaseModel):
     receiver: str
     content: str
+    reply_to: str
 
 class changeUsernameRequest(BaseModel):
     new_username: str
