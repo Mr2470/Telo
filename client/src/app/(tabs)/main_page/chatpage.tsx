@@ -1,8 +1,27 @@
+import ActionMenu from "@/components/actionmenu";
 import ChatBox from "@/components/chatboxes";
-import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import ReplyPreview from "@/components/replypreview";
+import { useSettings } from "@/contex/settingscontex";
+import { useUsers } from "@/contex/usercontex";
 import {
+  buildChatList,
+  ChatMessage,
+  hasSameMessages,
+  mapMessageRows,
+  messagePreview,
+} from "@/utils/messages";
+import { getProfilePhotoUrl } from "@/utils/profile";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -11,61 +30,357 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  Vibration,
   View,
 } from "react-native";
+import { getStoredUsername } from "../../../../script/auth/session";
 import Messages from "../../../../script/main/messages";
-import { useUsers } from "../../../contex/usercontex";
 
-const API_URL = "http://194.48.198.64:8080";
+/**
+ * How often the conversation is refetched. The backend exposes no realtime
+ * message feed (`/ws` accepts sockets but broadcasts nothing), so polling is
+ * the only way to receive new messages.
+ */
+const POLL_INTERVAL_MS = 1000;
+
+/** Distance from the bottom (in px) that still counts as "following along". */
+const NEAR_BOTTOM_THRESHOLD = 90;
 
 export default function ChatPage() {
-  const [search, setSearch] = useState("");
-  const [messages, setMessages] = useState<any[]>([]);
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
+  const [menuTarget, setMenuTarget] = useState<ChatMessage | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [myUsername, setMyUsername] = useState<string | null>(null);
 
   const scrollViewRef = useRef<ScrollView>(null);
+  const positionsRef = useRef<Record<string, number>>({});
+  const nearBottomRef = useRef(true);
+  const didInitialScrollRef = useRef(false);
+  const fetchingRef = useRef(false);
+  const didLoadRef = useRef(false);
+  const seenRequestRef = useRef<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { username, profile_photo } = useLocalSearchParams<{
     username: string;
     profile_photo: string;
   }>();
 
+  const chatUsername = typeof username === "string" ? username : "";
+
   const { restoreUser } = useUsers();
+  const { settings } = useSettings();
+
+  const settingsRef = useRef(settings);
+  const myUsernameRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const messagesInstance = new Messages();
+    settingsRef.current = settings;
+  }, [settings]);
 
-    const loadMessages = async () => {
-      try {
-        const result = await messagesInstance.get_usr_msg(username);
+  useEffect(() => {
+    myUsernameRef.current = myUsername;
+  }, [myUsername]);
 
-        if (result) {
-          setMessages(result);
-        }
-      } catch (error) {
-        console.error("Error loading messages:", error);
+  useEffect(() => {
+    let active = true;
+
+    getStoredUsername().then((stored) => {
+      if (active) {
+        setMyUsername(stored);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Reset per-conversation view state when the chat target changes.
+  useEffect(() => {
+    positionsRef.current = {};
+    didInitialScrollRef.current = false;
+    nearBottomRef.current = true;
+    seenRequestRef.current = null;
+    didLoadRef.current = false;
+    setMessages([]);
+    setLoading(true);
+    setLoadError(false);
+    setSendError(null);
+    setReplyTarget(null);
+    setMenuTarget(null);
+  }, [chatUsername]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current);
       }
     };
+  }, []);
 
-    loadMessages();
+  const loadMessages = useCallback(async () => {
+    if (!chatUsername || fetchingRef.current) {
+      return [];
+    }
 
-    const interval = setInterval(loadMessages, 250);
+    fetchingRef.current = true;
 
-    return () => clearInterval(interval);
-  }, [username]);
+    try {
+      const messagesInstance = new Messages();
+      const result = await messagesInstance.get_usr_msg(chatUsername);
 
+      // The service answers with null when no session token is stored, which
+      // is a failure rather than an empty conversation.
+      if (result === null) {
+        throw new Error("NOT_AUTHENTICATED");
+      }
+
+      const next = mapMessageRows(result);
+
+      setMessages((current) => (hasSameMessages(current, next) ? current : next));
+      setLoadError(false);
+
+      return next;
+    } catch (error) {
+      console.log("CHAT MESSAGES ERROR:", error);
+      setLoadError(true);
+
+      return [];
+    } finally {
+      fetchingRef.current = false;
+
+      if (!didLoadRef.current) {
+        didLoadRef.current = true;
+        setLoading(false);
+      }
+    }
+  }, [chatUsername]);
+
+  /**
+   * Asks the server to mark the newest unread incoming message as read.
+   * Respects the "Read receipts" preference and never repeats the same request.
+   */
+  const markConversationSeen = useCallback(
+    async (list: ChatMessage[]) => {
+      if (!chatUsername || !settingsRef.current.readReceipts) {
+        return;
+      }
+
+      const me = myUsernameRef.current;
+
+      // Without knowing the signed-in user the messages cannot be attributed.
+      if (!me) {
+        return;
+      }
+
+      let newestIncoming: ChatMessage | null = null;
+
+      for (let index = list.length - 1; index >= 0; index -= 1) {
+        const message = list[index];
+
+        if (
+          !message.seenAt &&
+          message.sender.trim().toLowerCase() !== me
+        ) {
+          newestIncoming = message;
+          break;
+        }
+      }
+
+      if (!newestIncoming || seenRequestRef.current === newestIncoming.id) {
+        return;
+      }
+
+      seenRequestRef.current = newestIncoming.id;
+
+      try {
+        const messagesInstance = new Messages();
+
+        await messagesInstance.set_seen({
+          message_id: newestIncoming.id,
+          username: chatUsername,
+        });
+
+        // Re-read so the UI only reflects state the server confirmed.
+        await loadMessages();
+      } catch (error) {
+        console.log("CHAT SEEN ERROR:", error);
+        seenRequestRef.current = null;
+      }
+    },
+    [chatUsername, loadMessages],
+  );
+
+  // Load while the chat is focused; pauses automatically while the profile
+  // screen is on top of it.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const tick = async () => {
+        const next = await loadMessages();
+
+        if (active) {
+          await markConversationSeen(next);
+        }
+      };
+
+      tick();
+
+      const interval = setInterval(tick, POLL_INTERVAL_MS);
+
+      return () => {
+        active = false;
+        clearInterval(interval);
+      };
+    }, [loadMessages, markConversationSeen]),
+  );
+
+  // Jump to the newest message on first load, and afterwards only when the
+  // user is already following the conversation.
   useEffect(() => {
-    if (messages.length === 0) return;
+    if (messages.length === 0) {
+      return;
+    }
+
+    if (!didInitialScrollRef.current) {
+      didInitialScrollRef.current = true;
+
+      const timer = setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: false });
+      }, 60);
+
+      return () => clearTimeout(timer);
+    }
+
+    if (!nearBottomRef.current) {
+      return;
+    }
 
     const timer = setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({
-        animated: false,
-      });
-    }, 100);
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 60);
 
     return () => clearTimeout(timer);
   }, [messages]);
 
-  const photoUrl = profile_photo ? `${API_URL}${profile_photo}` : null;
+  const messagesById = useMemo(() => {
+    const map = new Map<string, ChatMessage>();
+
+    for (const message of messages) {
+      map.set(message.id, message);
+    }
+
+    return map;
+  }, [messages]);
+
+  const chatList = useMemo(() => buildChatList(messages), [messages]);
+
+  const scrollToMessage = useCallback((id: string) => {
+    const offset = positionsRef.current[id];
+
+    if (offset === undefined) {
+      return;
+    }
+
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(offset - 70, 0),
+      animated: true,
+    });
+
+    setHighlightedId(id);
+
+    if (highlightTimerRef.current) {
+      clearTimeout(highlightTimerRef.current);
+    }
+
+    highlightTimerRef.current = setTimeout(() => setHighlightedId(null), 1800);
+  }, []);
+
+  const canSend = draft.trim().length > 0 && !sending;
+
+  const sendMessage = async () => {
+    if (!chatUsername) {
+      return;
+    }
+
+    const text = draft.trim();
+
+    if (!text || sending) {
+      return;
+    }
+
+    setSending(true);
+    setSendError(null);
+
+    try {
+      const messagesInstance = new Messages();
+      const result = await messagesInstance.send_msg(
+        chatUsername,
+        text,
+        replyTarget ? replyTarget.id : undefined,
+      );
+
+      // null means the service found no stored session token.
+      if (result === null) {
+        throw new Error("NOT_AUTHENTICATED");
+      }
+
+      await restoreUser(chatUsername);
+
+      // Draft and reply selection are only cleared once the server accepted
+      // the message.
+      setDraft("");
+      setReplyTarget(null);
+
+      if (settingsRef.current.vibrateOnSend) {
+        Vibration.vibrate(12);
+      }
+
+      await loadMessages();
+    } catch (error) {
+      console.log("CHAT SEND ERROR:", error);
+      setSendError(
+        error instanceof Error && error.message === "NOT_AUTHENTICATED"
+          ? "You're signed out. Log in again to send messages."
+          : "Message not sent. Check your connection and try again.",
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const replySenderLabel = (message: ChatMessage) => {
+    const sender = message.sender.trim();
+
+    if (!sender) {
+      return "Unknown";
+    }
+
+    return myUsername && sender.toLowerCase() === myUsername ? "You" : sender;
+  };
+
+  const photoUrl = getProfilePhotoUrl(profile_photo);
+  const openProfile = () => {
+    if (!chatUsername) {
+      return;
+    }
+
+    router.push({
+      pathname: "/main_page/userprofile",
+      params: {
+        username: chatUsername,
+        profile_photo: profile_photo ?? "",
+      },
+    });
+  };
 
   return (
     <KeyboardAvoidingView
@@ -84,23 +399,33 @@ export default function ChatPage() {
             <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
           </Pressable>
 
-          <View style={styles.profileCircle}>
-            {photoUrl ? (
-              <Image source={{ uri: photoUrl }} style={styles.profileImage} />
-            ) : (
-              <Text style={styles.profileLetter}>
-                {username?.charAt(0).toUpperCase()}
+          <Pressable
+            style={({ pressed }) => [
+              styles.headerProfile,
+              pressed && styles.headerProfilePressed,
+            ]}
+            onPress={openProfile}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${chatUsername} profile`}
+          >
+            <View style={styles.profileCircle}>
+              {photoUrl ? (
+                <Image source={{ uri: photoUrl }} style={styles.profileImage} />
+              ) : (
+                <Text style={styles.profileLetter}>
+                  {chatUsername.charAt(0).toUpperCase()}
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.headerInfo}>
+              <Text style={styles.username} numberOfLines={1}>
+                {chatUsername}
               </Text>
-            )}
-          </View>
 
-          <View style={styles.headerInfo}>
-            <Text style={styles.username} numberOfLines={1}>
-              {username}
-            </Text>
-
-            <Text style={styles.status}>Chat</Text>
-          </View>
+              <Text style={styles.status}>Chat</Text>
+            </View>
+          </Pressable>
         </View>
 
         <ScrollView
@@ -108,50 +433,203 @@ export default function ChatPage() {
           style={styles.messagesContainer}
           contentContainerStyle={styles.messagesContent}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            const { contentOffset, contentSize, layoutMeasurement } =
+              event.nativeEvent;
+            const distanceFromBottom =
+              contentSize.height - (contentOffset.y + layoutMeasurement.height);
+
+            nearBottomRef.current = distanceFromBottom < NEAR_BOTTOM_THRESHOLD;
+          }}
         >
-          {messages.map((message) => (
-            <ChatBox
-              key={message[1]}
-              sender={message[5]}
-              content={message[2]}
-            />
-          ))}
+          {messages.length === 0 ? (
+            loading ? (
+              <View style={styles.stateBox}>
+                <ActivityIndicator color="#A66CFF" />
+
+                <Text style={styles.stateText}>Loading messages…</Text>
+              </View>
+            ) : loadError ? (
+              <View style={styles.stateBox}>
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={26}
+                  color="#777887"
+                />
+
+                <Text style={styles.stateTitle}>Couldn&apos;t load messages</Text>
+
+                <Text style={styles.stateText}>
+                  Check your connection and try again.
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry loading messages"
+                  style={({ pressed }) => [
+                    styles.retryButton,
+                    pressed && styles.retryPressed,
+                  ]}
+                  onPress={loadMessages}
+                >
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.stateBox}>
+                <Ionicons name="chatbubbles-outline" size={30} color="#777887" />
+
+                <Text style={styles.stateTitle}>No messages yet</Text>
+
+                <Text style={styles.stateText}>
+                  Say hi to {chatUsername || "start the conversation"}.
+                </Text>
+              </View>
+            )
+          ) : null}
+
+          {loadError && messages.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading messages"
+              style={styles.reconnectBanner}
+              onPress={loadMessages}
+            >
+              <Ionicons name="cloud-offline-outline" size={16} color="#C9C6D4" />
+
+              <Text style={styles.reconnectText}>
+                Not connected — tap to retry
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {chatList.map((item) => {
+            if (item.kind === "day") {
+              return (
+                <View key={item.key} style={styles.daySeparator}>
+                  <Text style={styles.daySeparatorText}>{item.label}</Text>
+                </View>
+              );
+            }
+
+            const message = item.message;
+            const referenced = message.replyTo
+              ? messagesById.get(message.replyTo)
+              : undefined;
+
+            return (
+              <View
+                key={message.id}
+                style={item.groupedWithPrevious ? styles.groupedRow : undefined}
+                onLayout={(event) => {
+                  positionsRef.current[message.id] = event.nativeEvent.layout.y;
+                }}
+              >
+                <ChatBox
+                  sender={message.sender}
+                  content={message.content}
+                  createdAt={message.createdAt}
+                  seenAt={message.seenAt}
+                  highlighted={highlightedId === message.id}
+                  onLongPress={() => setMenuTarget(message)}
+                  reply={
+                    message.replyTo
+                      ? {
+                          senderName: referenced
+                            ? replySenderLabel(referenced)
+                            : "Unknown",
+                          preview: referenced
+                            ? messagePreview(referenced.content)
+                            : "",
+                          available: Boolean(referenced),
+                          onPress: referenced
+                            ? () => scrollToMessage(referenced.id)
+                            : undefined,
+                        }
+                      : null
+                  }
+                />
+              </View>
+            );
+          })}
         </ScrollView>
 
-        <View style={styles.sendbar}>
-          <TextInput
-            style={styles.input}
-            placeholder="Write a message..."
-            placeholderTextColor="#777785"
-            value={search}
-            onChangeText={setSearch}
-            multiline
-          />
+        <View style={styles.composerArea}>
+          {replyTarget ? (
+            <ReplyPreview
+              senderName={replySenderLabel(replyTarget)}
+              preview={messagePreview(replyTarget.content)}
+              onCancel={() => setReplyTarget(null)}
+            />
+          ) : null}
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.sendButton,
-              pressed && styles.sendButtonPressed,
-            ]}
-            onPress={async () => {
-              if (!search.trim()) return;
+          {sendError ? (
+            <Text style={styles.sendErrorText}>{sendError}</Text>
+          ) : null}
 
-              try {
-                const messagesInstance = new Messages();
+          <View style={styles.sendbar}>
+            <TextInput
+              style={styles.input}
+              placeholder="Write a message..."
+              placeholderTextColor="#777785"
+              value={draft}
+              onChangeText={(text) => {
+                setDraft(text);
 
-                await messagesInstance.send_msg(username, search);
-                await restoreUser(username);
+                if (sendError) {
+                  setSendError(null);
+                }
+              }}
+              multiline
+            />
 
-                setSearch("");
-              } catch (error) {
-                console.error("Error sending message:", error);
-              }
-            }}
-          >
-            <Ionicons name="send" size={19} color="#FFFFFF" />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send message"
+              disabled={!canSend}
+              style={({ pressed }) => [
+                styles.sendButton,
+                !canSend && styles.sendButtonDisabled,
+                pressed && canSend && styles.sendButtonPressed,
+              ]}
+              onPress={sendMessage}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="send" size={19} color="#FFFFFF" />
+              )}
+            </Pressable>
+          </View>
         </View>
       </View>
+
+      <ActionMenu
+        visible={menuTarget !== null}
+        title={
+          menuTarget
+            ? replySenderLabel(menuTarget) === "You"
+              ? "Your message"
+              : `Message from ${replySenderLabel(menuTarget)}`
+            : undefined
+        }
+        subtitle={menuTarget ? messagePreview(menuTarget.content, 140) : undefined}
+        items={[
+          {
+            label: "Reply",
+            icon: "arrow-undo-outline",
+            onPress: () => {
+              if (menuTarget) {
+                setReplyTarget(menuTarget);
+              }
+
+              setMenuTarget(null);
+            },
+          },
+        ]}
+        onClose={() => setMenuTarget(null)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -189,6 +667,16 @@ const styles = StyleSheet.create({
 
   backButtonPressed: {
     backgroundColor: "#1A1920",
+  },
+
+  headerProfile: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-end",
+  },
+
+  headerProfilePressed: {
+    opacity: 0.7,
   },
 
   profileCircle: {
@@ -243,6 +731,99 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
 
+  groupedRow: {
+    marginTop: -3,
+  },
+
+  daySeparator: {
+    alignSelf: "center",
+    marginVertical: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    backgroundColor: "#17161D",
+    borderWidth: 1,
+    borderColor: "#27242F",
+    borderRadius: 12,
+  },
+
+  daySeparatorText: {
+    color: "#8B8A99",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+
+  stateBox: {
+    alignItems: "center",
+    paddingTop: 70,
+    paddingHorizontal: 40,
+  },
+
+  stateTitle: {
+    marginTop: 14,
+    marginBottom: 6,
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+
+  stateText: {
+    marginTop: 10,
+    color: "#777887",
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: "center",
+  },
+
+  retryButton: {
+    marginTop: 18,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 15,
+    backgroundColor: "#7627FF",
+  },
+
+  retryPressed: {
+    backgroundColor: "#5F1FD6",
+  },
+
+  retryText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+
+  reconnectBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 14,
+    backgroundColor: "#1B1A22",
+    borderWidth: 1,
+    borderColor: "#34313F",
+  },
+
+  reconnectText: {
+    marginLeft: 8,
+    color: "#C9C6D4",
+    fontSize: 12,
+  },
+
+  composerArea: {
+    paddingTop: 0,
+  },
+
+  sendErrorText: {
+    width: "92%",
+    marginBottom: 8,
+    alignSelf: "center",
+    color: "#FF9A9A",
+    fontSize: 13,
+  },
+
   sendbar: {
     width: "92%",
     minHeight: 55,
@@ -275,6 +856,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#8E00A8",
     justifyContent: "center",
     alignItems: "center",
+  },
+
+  sendButtonDisabled: {
+    backgroundColor: "#3A2A3F",
   },
 
   sendButtonPressed: {

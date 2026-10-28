@@ -1,3 +1,4 @@
+import { getProfilePhotoUrl } from "@/utils/profile";
 import { useFonts } from "expo-font";
 import { router } from "expo-router";
 import React from "react";
@@ -8,10 +9,8 @@ type UsrProps = {
   onLongPress: () => void;
 };
 
-const API_URL = "http://194.48.198.64:8080";
-
 export default function Usr({ profile_photo, name, onLongPress }: UsrProps) {
-  const photoUrl = profile_photo ? `${API_URL}${profile_photo}` : null;
+  const photoUrl = getProfilePhotoUrl(profile_photo);
   const [fontLoaded] = useFonts({
     gothic: require("../../assets/fonts/font1.ttf"),
   });

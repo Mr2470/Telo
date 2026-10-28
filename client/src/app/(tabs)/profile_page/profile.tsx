@@ -1,3 +1,7 @@
+import { SettingsRow, SettingsSection } from "@/components/settingsrow";
+import { API_URL } from "@/utils/api";
+import { formatMonthYear } from "@/utils/datetime";
+import { findUserProfile, getProfilePhotoUrl } from "@/utils/profile";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { File } from "expo-file-system";
@@ -18,45 +22,24 @@ import {
   TextInput,
   View,
 } from "react-native";
-const API_URL = "http://194.48.198.64:8080";
+import { getStoredUsername, logOut } from "../../../../script/auth/session";
+import Users from "../../../../script/main/users";
+
 export default function Profile() {
   const [username, setUsername] = useState("");
-  const [bio, setBio] = useState("Hey! I'm using Telo 👋");
+  const [bio, setBio] = useState("");
+  const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
 
   const [usernameModal, setUsernameModal] = useState(false);
   const [bioModal, setBioModal] = useState(false);
 
   const [newUsername, setNewUsername] = useState("");
-  const [newBio, setNewBio] = useState("Hey! I'm using Telo 👋");
+  const [newBio, setNewBio] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const getPhotoUrl = (photo: string | null) => {
-    if (!photo) {
-      return null;
-    }
-    if (
-      photo.trim() === "" ||
-      photo.trim() === "NULL" ||
-      photo.trim() === "null"
-    ) {
-      return null;
-    }
-
-    if (
-      photo.startsWith("http://") ||
-      photo.startsWith("https://") ||
-      photo.startsWith("file://") ||
-      photo.startsWith("content://")
-    ) {
-      return photo;
-    }
-
-    return `${API_URL}${photo.startsWith("/") ? "" : "/"}${photo}`;
-  };
-
-  const photoUrl = getPhotoUrl(profilePhoto);
+  const photoUrl = getProfilePhotoUrl(profilePhoto);
 
   const loadProfilePhoto = async (storedUsername: string) => {
     try {
@@ -108,7 +91,7 @@ export default function Profile() {
 
       console.log("PROFILE PHOTO PATH:", photoPath);
 
-      const url = getPhotoUrl(photoPath);
+      const url = getProfilePhotoUrl(photoPath);
 
       console.log("PROFILE PHOTO URL:", url);
 
@@ -119,6 +102,30 @@ export default function Profile() {
       setProfilePhoto(null);
     }
   };
+  /**
+   * Reads the signed-in user's profile (bio, photo, join date) from the
+   * backend. Falls back to the profile-photo endpoint when /users fails.
+   */
+  const loadAccount = async (storedUsername: string) => {
+    try {
+      const users = new Users();
+      const rows = await users.get_all_users();
+      const found = findUserProfile(rows, storedUsername);
+
+      if (found) {
+        setBio(found.bio);
+        setCreatedAt(found.createdAt);
+        setProfilePhoto(found.photoUrl);
+
+        return;
+      }
+    } catch (error) {
+      console.log("PROFILE LOAD ERROR:", error);
+    }
+
+    await loadProfilePhoto(storedUsername);
+  };
+
   useEffect(() => {
     const loadProfile = async () => {
       try {
@@ -136,7 +143,7 @@ export default function Profile() {
         setUsername(normalizedUsername);
         setNewUsername(normalizedUsername);
 
-        await loadProfilePhoto(normalizedUsername);
+        await loadAccount(normalizedUsername);
       } catch (error) {
         console.log("PROFILE LOAD ERROR:", error);
       }
@@ -285,15 +292,70 @@ export default function Profile() {
     }
   };
   const saveBio = async () => {
+    if (saving) {
+      return;
+    }
+
+    const cleanedBio = newBio.trim();
+
+    if (!cleanedBio) {
+      Alert.alert(
+        "Bio can't be empty",
+        "Write something for your bio, or cancel to keep the current one.",
+      );
+
+      return;
+    }
+
+    // The backend takes the bio in the URL path, so a slash cannot be sent.
+    if (cleanedBio.includes("/")) {
+      Alert.alert(
+        "Unsupported character",
+        'Bios can\'t contain the "/" character.',
+      );
+
+      return;
+    }
+
     setSaving(true);
 
     try {
-      setBio(newBio.trim());
+      const users = new Users();
+
+      await users.update_bio(cleanedBio);
+
+      setBio(cleanedBio);
       setBioModal(false);
+
+      // Re-read the stored value so the UI shows what the server saved.
+      const storedUsername = await getStoredUsername();
+
+      if (storedUsername) {
+        const rows = await users.get_all_users();
+        const found = findUserProfile(rows, storedUsername);
+
+        if (found) {
+          setBio(found.bio);
+        }
+      }
+
+      Alert.alert("Bio updated", "Your bio has been saved.");
     } catch (error) {
       console.log("BIO SAVE ERROR:", error);
 
-      Alert.alert("Error", "Could not update bio.");
+      const status = (error as { status?: number })?.status;
+
+      // /users/biography is declared without a leading slash on the server, so
+      // the route is unreachable until that is fixed. Say so instead of
+      // pretending the update worked.
+      const message =
+        status === 401
+          ? "Your session expired. Please log in again."
+          : status === 404
+            ? "Bio editing isn't available on this server yet. Your bio wasn't changed."
+            : "The server rejected the change. Your bio wasn't updated.";
+
+      Alert.alert("Couldn't update bio", message);
     } finally {
       setSaving(false);
     }
@@ -310,12 +372,13 @@ export default function Profile() {
         style: "destructive",
 
         onPress: async () => {
-          await AsyncStorage.removeItem("access_token");
-          await AsyncStorage.removeItem("username");
+          try {
+            await logOut();
+          } catch (error) {
+            console.log("LOGOUT ERROR:", error);
 
-          await AsyncStorage.setItem("logedIn", "0");
-
-          router.replace("/login");
+            Alert.alert("Error", "Could not log out. Please try again.");
+          }
         },
       },
     ]);
@@ -369,6 +432,12 @@ export default function Profile() {
             <Text style={styles.username}>{username}</Text>
 
             <Text style={styles.handle}>@{username}</Text>
+
+            {createdAt ? (
+              <Text style={styles.joined}>
+                Joined {formatMonthYear(createdAt)}
+              </Text>
+            ) : null}
 
             <Pressable
               style={styles.changePhotoButton}
@@ -429,45 +498,14 @@ export default function Profile() {
             <Text style={styles.valueText}>@{username}</Text>
           </View> */}
 
-          <View style={styles.settingsCard}>
-            <Pressable style={styles.settingRow} onPress={() => {}}>
-              <View style={styles.settingLeft}>
-                <Ionicons name="settings-outline" size={23} color="#A66CFF" />
-
-                <Text style={styles.settingText}>Account Settings</Text>
-              </View>
-
-              <Ionicons name="chevron-forward" size={22} color="#777887" />
-            </Pressable>
-
-            <View style={styles.separator} />
-
-            <Pressable style={styles.settingRow} onPress={() => {}}>
-              <View style={styles.settingLeft}>
-                <Ionicons name="shield-outline" size={23} color="#A66CFF" />
-
-                <Text style={styles.settingText}>Privacy & Security</Text>
-              </View>
-
-              <Ionicons name="chevron-forward" size={22} color="#777887" />
-            </Pressable>
-
-            <View style={styles.separator} />
-
-            <Pressable style={styles.settingRow} onPress={() => {}}>
-              <View style={styles.settingLeft}>
-                <Ionicons
-                  name="help-circle-outline"
-                  size={23}
-                  color="#A66CFF"
-                />
-
-                <Text style={styles.settingText}>Help & Support</Text>
-              </View>
-
-              <Ionicons name="chevron-forward" size={22} color="#777887" />
-            </Pressable>
-          </View>
+          <SettingsSection>
+            <SettingsRow
+              icon="settings-outline"
+              label="Settings"
+              description="Account, messaging and about"
+              onPress={() => router.push("/profile_page/settings")}
+            />
+          </SettingsSection>
 
           <Pressable
             style={({ pressed }) => [
@@ -664,6 +702,12 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
 
+  joined: {
+    color: "#5F5D68",
+    fontSize: 12,
+    marginTop: 5,
+  },
+
   changePhotoButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -728,41 +772,6 @@ const styles = StyleSheet.create({
     color: "#A7A5B0",
     fontSize: 15,
     marginTop: 12,
-  },
-
-  settingsCard: {
-    marginHorizontal: 18,
-    marginTop: 5,
-    backgroundColor: "#15141A",
-    borderWidth: 1,
-    borderColor: "#292332",
-    borderRadius: 18,
-    overflow: "hidden",
-  },
-
-  settingRow: {
-    height: 65,
-    paddingHorizontal: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  settingLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  settingText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    marginLeft: 15,
-  },
-
-  separator: {
-    height: 1,
-    backgroundColor: "#27242F",
-    marginHorizontal: 18,
   },
 
   logoutButton: {

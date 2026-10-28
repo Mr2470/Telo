@@ -113,6 +113,8 @@ export default function GroupChatPage() {
               key={message[1]}
               sender={message[5]}
               content={message[2]}
+              createdAt={message[8]}
+              seenAt={message[9]}
             />
           ))}
         </ScrollView>

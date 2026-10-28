@@ -9,6 +9,7 @@ export default function tabsLayout() {
 
   const isChatPage = pathname.includes("/chatpage");
   const isGroupPage = pathname.includes("/grouppage");
+  const isUserProfilePage = pathname.includes("/userprofile");
 
   return (
     <UsersProvider>
@@ -16,7 +17,9 @@ export default function tabsLayout() {
         screenOptions={{
           headerShown: false,
           tabBarStyle:
-            isChatPage || isGroupPage ? styles.hiddenTabBar : styles.tabBar,
+            isChatPage || isGroupPage || isUserProfilePage
+              ? styles.hiddenTabBar
+              : styles.tabBar,
           tabBarShowLabel: false,
           tabBarActiveTintColor: "#FFFFFF",
           tabBarInactiveTintColor: "#85838F",
