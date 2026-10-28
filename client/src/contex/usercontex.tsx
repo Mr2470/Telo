@@ -1,5 +1,14 @@
+import { Group, hasSameGroups, mapGroups } from "@/utils/groups";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import Groups from "../../script/main/groups";
 import Messages from "../../script/main/messages";
 
 type User = {
@@ -8,123 +17,130 @@ type User = {
   profile_photo: string;
 };
 
-type Group = {
-  id: string;
-  name: string;
-  description: string;
-  profile_photo: string;
-  created_by: string;
-  created_at: string;
-};
-
 type UsersContextType = {
   users: User[];
   groups: Group[];
+  groupsLoading: boolean;
+  groupsError: boolean;
   removeUser: (id: string) => void;
   restoreUser: (username: string) => Promise<void>;
+  refreshGroups: () => Promise<void>;
 };
 
 const UsersContext = createContext<UsersContextType | null>(null);
 
+/** Keeps the polling loop from replacing an identical list every few seconds. */
+function hasSameUsers(current: User[], next: User[]): boolean {
+  if (current.length !== next.length) {
+    return false;
+  }
+
+  for (let index = 0; index < current.length; index += 1) {
+    const a = current[index];
+    const b = next[index];
+
+    if (
+      a.id !== b.id ||
+      a.username !== b.username ||
+      a.profile_photo !== b.profile_photo
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export function UsersProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<User[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(true);
+  const [groupsError, setGroupsError] = useState(false);
 
-  useEffect(() => {
-    const messages = new Messages();
+  const loadUsers = useCallback(async () => {
+    try {
+      const messages = new Messages();
+      const contacts = await messages.get_contacts();
 
-    const updateUsers = async () => {
-      try {
-        const contacts = await messages.get_contacts();
-
-        if (!contacts) {
-          setUsers([]);
-          return;
-        }
-
-        const savedHiddenUsers = await AsyncStorage.getItem("hidden_users");
-
-        const hiddenUsers: string[] = savedHiddenUsers
-          ? JSON.parse(savedHiddenUsers)
-          : [];
-
-        const newUsers: User[] = contacts
-          .filter((user: any): user is any[] => Array.isArray(user))
-          .map((user: any[]) => ({
-            id: user[0],
-            username: user[1],
-            profile_photo: user[7] ?? "",
-          }))
-          .filter(
-            (user: User) =>
-              !hiddenUsers.some(
-                (hiddenUsername) =>
-                  hiddenUsername.toLowerCase() === user.username.toLowerCase(),
-              ),
-          );
-
-        setUsers(newUsers);
-      } catch (error) {
-        console.error("ERROR GETTING USERS:", error);
+      if (!contacts) {
+        setUsers((current) => (current.length === 0 ? current : []));
+        return;
       }
-    };
 
-    const updateGroups = async () => {
-      try {
-        const accessToken = await AsyncStorage.getItem("access_token");
+      const savedHiddenUsers = await AsyncStorage.getItem("hidden_users");
 
-        if (!accessToken) {
-          setGroups([]);
-          return;
-        }
+      const hiddenUsers: string[] = savedHiddenUsers
+        ? JSON.parse(savedHiddenUsers)
+        : [];
 
-        const response = await fetch(
-          "http://194.48.198.64:8080/contacts/groups",
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
-          },
+      const newUsers: User[] = contacts
+        .filter((user: any): user is any[] => Array.isArray(user))
+        .map((user: any[]) => ({
+          id: user[0],
+          username: user[1],
+          profile_photo: user[7] ?? "",
+        }))
+        .filter(
+          (user: User) =>
+            !hiddenUsers.some(
+              (hiddenUsername) =>
+                hiddenUsername.toLowerCase() === user.username.toLowerCase(),
+            ),
         );
 
-        if (!response.ok) {
-          throw new Error(`Failed to get groups: ${response.status}`);
-        }
+      setUsers((current) =>
+        hasSameUsers(current, newUsers) ? current : newUsers,
+      );
+    } catch (error) {
+      console.error("ERROR GETTING USERS:", error);
+    }
+  }, []);
 
-        const groupData = await response.json();
+  const refreshGroups = useCallback(async () => {
+    try {
+      const groupsService = new Groups();
+      const groupData = await groupsService.get_my_groups();
 
-        const newGroups: Group[] = groupData
-          .filter((group: any): group is any[] => Array.isArray(group))
-          .map((group: any[]) => ({
-            id: group[1],
-            name: group[2],
-            description: group[3],
-            profile_photo: group[4] ?? "",
-            created_by: group[5],
-            created_at: group[6],
-          }));
-
-        setGroups(newGroups);
-      } catch (error) {
-        console.error("ERROR GETTING GROUPS:", error);
+      if (groupData === null) {
+        setGroups((current) => (current.length === 0 ? current : []));
+        setGroupsError(false);
+        return;
       }
-    };
 
-    updateUsers();
-    updateGroups();
+      const newGroups = mapGroups(groupData);
+
+      setGroups((current) =>
+        hasSameGroups(current, newGroups) ? current : newGroups,
+      );
+      setGroupsError(false);
+    } catch (error) {
+      console.error("ERROR GETTING GROUPS:", error);
+      setGroupsError(true);
+    } finally {
+      setGroupsLoading(false);
+    }
+  }, []);
+
+  // The initial load runs through a promise callback so no state is set
+  // synchronously inside the effect body; only the poll interval calls the
+  // loaders directly (their updates happen after the network awaits).
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      loadUsers();
+      refreshGroups();
+    });
 
     const interval = setInterval(() => {
-      updateUsers();
-      updateGroups();
+      loadUsers();
+      refreshGroups();
     }, 3000);
 
     return () => {
       clearInterval(interval);
     };
-  }, []);
+  }, [loadUsers, refreshGroups]);
 
-  async function removeUser(id: string) {
+  const removeUser = useCallback(async (id: string) => {
     const user = users.find((user) => user.id === id);
 
     if (!user) {
@@ -154,9 +170,9 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error("ERROR REMOVING USER:", error);
     }
-  }
+  }, [users]);
 
-  async function restoreUser(username: string) {
+  const restoreUser = useCallback(async (username: string) => {
     try {
       const savedHiddenUsers = await AsyncStorage.getItem("hidden_users");
 
@@ -176,19 +192,31 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error("ERROR RESTORING USER:", error);
     }
-  }
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      users,
+      groups,
+      groupsLoading,
+      groupsError,
+      removeUser,
+      restoreUser,
+      refreshGroups,
+    }),
+    [
+      users,
+      groups,
+      groupsLoading,
+      groupsError,
+      removeUser,
+      restoreUser,
+      refreshGroups,
+    ],
+  );
 
   return (
-    <UsersContext.Provider
-      value={{
-        users,
-        groups,
-        removeUser,
-        restoreUser,
-      }}
-    >
-      {children}
-    </UsersContext.Provider>
+    <UsersContext.Provider value={value}>{children}</UsersContext.Provider>
   );
 }
 

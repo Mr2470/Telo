@@ -37,15 +37,18 @@ export function MessageTimestamp({
 export function MessageStatusIndicator({
   seenAt,
   isMine,
+  seenSupported = true,
 }: {
   seenAt?: string | null;
   isMine: boolean;
+  /** When false, only the "sent" check is shown (no attributable readers). */
+  seenSupported?: boolean;
 }) {
   if (!isMine) {
     return null;
   }
 
-  const seen = Boolean(seenAt);
+  const seen = seenSupported && Boolean(seenAt);
 
   return (
     <View style={styles.statusContainer}>

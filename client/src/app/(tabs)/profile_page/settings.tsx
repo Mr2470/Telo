@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/confirmdialog";
 import {
   SettingsRow,
   SettingsSection,
@@ -11,24 +12,30 @@ import Constants from "expo-constants";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getStoredUsername, logOut } from "../../../../script/auth/session";
 import Users from "../../../../script/main/users";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
 
 export default function Settings() {
+  const insets = useSafeAreaInsets();
   const { settings, loading: settingsLoading, updateSetting } = useSettings();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
+
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [logoutVisible, setLogoutVisible] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const loadAccount = useCallback(async () => {
     setProfileLoading(true);
@@ -59,7 +66,11 @@ export default function Settings() {
   }, []);
 
   useEffect(() => {
-    loadAccount();
+    // Deferred so no state is set synchronously inside the effect body; the
+    // same loader backs the "try again" row below.
+    Promise.resolve().then(() => {
+      loadAccount();
+    });
   }, [loadAccount]);
 
   const changeSetting = async (
@@ -67,13 +78,12 @@ export default function Settings() {
     value: boolean,
   ) => {
     try {
+      setSettingsError(null);
       await updateSetting(key, value);
     } catch (error) {
       console.log("SETTINGS SAVE ERROR:", error);
-
-      Alert.alert(
-        "Couldn't save setting",
-        "Your preference was not saved. Please try again.",
+      setSettingsError(
+        "Your preference wasn't saved. Check your connection and try again.",
       );
     }
   };
@@ -90,27 +100,32 @@ export default function Settings() {
   };
 
   const confirmLogout = () => {
-    Alert.alert("Log out", "Are you sure you want to log out of Telo?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Log Out",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await logOut();
-          } catch (error) {
-            console.log("LOGOUT ERROR:", error);
+    setLogoutError(null);
+    setLogoutVisible(true);
+  };
 
-            Alert.alert("Error", "Could not log out. Please try again.");
-          }
-        },
-      },
-    ]);
+  const doLogout = async () => {
+    setLoggingOut(true);
+    setLogoutError(null);
+
+    try {
+      await logOut();
+    } catch (error) {
+      console.log("LOGOUT ERROR:", error);
+      setLogoutError("Could not log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { height: 100 + insets.top, paddingTop: insets.top },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -169,6 +184,10 @@ export default function Settings() {
           ) : null}
         </SettingsSection>
 
+        {settingsError ? (
+          <Text style={styles.inlineError}>{settingsError}</Text>
+        ) : null}
+
         <SettingsSection title="Messaging">
           <SettingsSwitchRow
             icon="checkmark-done-outline"
@@ -213,6 +232,22 @@ export default function Settings() {
 
         <View style={styles.footer} />
       </ScrollView>
+
+      <ConfirmDialog
+        visible={logoutVisible}
+        title="Log out of Telo?"
+        message="You'll need to sign in again to see your messages."
+        confirmLabel="Log out"
+        destructive
+        busy={loggingOut}
+        error={logoutError}
+        onConfirm={doLogout}
+        onCancel={() => {
+          if (!loggingOut) {
+            setLogoutVisible(false);
+          }
+        }}
+      />
     </View>
   );
 }
@@ -255,8 +290,19 @@ const styles = StyleSheet.create({
   },
 
   content: {
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
     paddingTop: 4,
     paddingBottom: 40,
+  },
+
+  inlineError: {
+    marginTop: 14,
+    marginHorizontal: 34,
+    color: "#FF9A9A",
+    fontSize: 12,
+    lineHeight: 17,
   },
 
   logoutButton: {

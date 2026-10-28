@@ -10,6 +10,7 @@ import {
   mapMessageRows,
   messagePreview,
 } from "@/utils/messages";
+import { copyText } from "@/utils/clipboard";
 import { getProfilePhotoUrl } from "@/utils/profile";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -33,6 +34,7 @@ import {
   Vibration,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getStoredUsername } from "../../../../script/auth/session";
 import Messages from "../../../../script/main/messages";
 
@@ -47,10 +49,12 @@ const POLL_INTERVAL_MS = 1000;
 const NEAR_BOTTOM_THRESHOLD = 90;
 
 export default function ChatPage() {
+  const insets = useSafeAreaInsets();
+
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<"auth" | "network" | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
@@ -102,19 +106,23 @@ export default function ChatPage() {
     };
   }, []);
 
-  // Reset per-conversation view state when the chat target changes.
+  // Reset per-conversation view state when the chat target changes. The
+  // writes are deferred into a promise callback so no state or ref is
+  // touched synchronously inside the effect body.
   useEffect(() => {
-    positionsRef.current = {};
-    didInitialScrollRef.current = false;
-    nearBottomRef.current = true;
-    seenRequestRef.current = null;
-    didLoadRef.current = false;
-    setMessages([]);
-    setLoading(true);
-    setLoadError(false);
-    setSendError(null);
-    setReplyTarget(null);
-    setMenuTarget(null);
+    Promise.resolve().then(() => {
+      positionsRef.current = {};
+      didInitialScrollRef.current = false;
+      nearBottomRef.current = true;
+      seenRequestRef.current = null;
+      didLoadRef.current = false;
+      setMessages([]);
+      setLoading(true);
+      setLoadError(null);
+      setSendError(null);
+      setReplyTarget(null);
+      setMenuTarget(null);
+    });
   }, [chatUsername]);
 
   useEffect(() => {
@@ -139,18 +147,20 @@ export default function ChatPage() {
       // The service answers with null when no session token is stored, which
       // is a failure rather than an empty conversation.
       if (result === null) {
-        throw new Error("NOT_AUTHENTICATED");
+        throw Object.assign(new Error("NOT_AUTHENTICATED"), { status: 401 });
       }
 
       const next = mapMessageRows(result);
 
       setMessages((current) => (hasSameMessages(current, next) ? current : next));
-      setLoadError(false);
+      setLoadError(null);
 
       return next;
     } catch (error) {
       console.log("CHAT MESSAGES ERROR:", error);
-      setLoadError(true);
+      setLoadError(
+        (error as { status?: number })?.status === 401 ? "auth" : "network",
+      );
 
       return [];
     } finally {
@@ -385,16 +395,35 @@ export default function ChatPage() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "android" ? "padding" : "height"}
+      behavior={
+        Platform.OS === "android"
+          ? "padding"
+          : Platform.OS === "ios"
+            ? "height"
+            : undefined
+      }
     >
       <View style={styles.chatContainer}>
-        <View style={styles.header}>
+        <View
+          style={[
+            styles.header,
+            { height: 100 + insets.top, paddingTop: insets.top },
+          ]}
+        >
           <Pressable
             style={({ pressed }) => [
               styles.backButton,
               pressed && styles.backButtonPressed,
             ]}
-            onPress={() => router.back()}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+
+                return;
+              }
+
+              router.replace("/main_page/main");
+            }}
           >
             <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
           </Pressable>
@@ -450,6 +479,32 @@ export default function ChatPage() {
 
                 <Text style={styles.stateText}>Loading messages…</Text>
               </View>
+            ) : loadError === "auth" ? (
+              <View style={styles.stateBox}>
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={28}
+                  color="#777887"
+                />
+
+                <Text style={styles.stateTitle}>Session expired</Text>
+
+                <Text style={styles.stateText}>
+                  Log in again to read this conversation.
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Go to login"
+                  style={({ pressed }) => [
+                    styles.retryButton,
+                    pressed && styles.retryPressed,
+                  ]}
+                  onPress={() => router.replace("/login")}
+                >
+                  <Text style={styles.retryText}>Go to login</Text>
+                </Pressable>
+              </View>
             ) : loadError ? (
               <View style={styles.stateBox}>
                 <Ionicons
@@ -489,7 +544,7 @@ export default function ChatPage() {
             )
           ) : null}
 
-          {loadError && messages.length > 0 ? (
+          {loadError === "network" && messages.length > 0 ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Retry loading messages"
@@ -568,7 +623,9 @@ export default function ChatPage() {
             <Text style={styles.sendErrorText}>{sendError}</Text>
           ) : null}
 
-          <View style={styles.sendbar}>
+          <View
+            style={[styles.sendbar, { marginBottom: 30 + insets.bottom }]}
+          >
             <TextInput
               style={styles.input}
               placeholder="Write a message..."
@@ -616,6 +673,20 @@ export default function ChatPage() {
         }
         subtitle={menuTarget ? messagePreview(menuTarget.content, 140) : undefined}
         items={[
+          ...(menuTarget && menuTarget.content.trim()
+            ? [
+                {
+                  label: "Copy",
+                  icon: "copy-outline" as const,
+                  onPress: () => {
+                    const target = menuTarget;
+
+                    setMenuTarget(null);
+                    void copyText(target.content, "Message copied");
+                  },
+                },
+              ]
+            : []),
           {
             label: "Reply",
             icon: "arrow-undo-outline",
@@ -643,6 +714,8 @@ const styles = StyleSheet.create({
   chatContainer: {
     flex: 1,
     width: "100%",
+    maxWidth: 860,
+    alignSelf: "center",
   },
 
   header: {
@@ -828,7 +901,6 @@ const styles = StyleSheet.create({
     width: "92%",
     minHeight: 55,
     maxHeight: 120,
-    marginBottom: 30,
     paddingLeft: 20,
     paddingRight: 7,
     alignSelf: "center",

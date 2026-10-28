@@ -1,8 +1,28 @@
+import ActionMenu from "@/components/actionmenu";
 import ChatBox from "@/components/chatboxes";
-import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import ReplyPreview from "@/components/replypreview";
+import { useSettings } from "@/contex/settingscontex";
+import { useUsers } from "@/contex/usercontex";
+import { groupMessages, mapMembers } from "@/utils/groups";
 import {
+  buildChatList,
+  ChatMessage,
+  hasSameMessages,
+  messagePreview,
+} from "@/utils/messages";
+import { copyText } from "@/utils/clipboard";
+import { getProfilePhotoUrl } from "@/utils/profile";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -11,150 +31,710 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  Vibration,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getStoredUsername } from "../../../../script/auth/session";
+import Groups from "../../../../script/main/groups";
 import Messages from "../../../../script/main/messages";
 
-const API_URL = "http://194.48.198.64:8080";
+/**
+ * The backend has no realtime message feed (`/ws` accepts sockets but
+ * broadcasts nothing), so the group feed is polled while the screen is focused.
+ */
+const POLL_INTERVAL_MS = 1000;
+
+const NEAR_BOTTOM_THRESHOLD = 90;
 
 export default function GroupChatPage() {
-  const [search, setSearch] = useState("");
-  const [messages, setMessages] = useState<any[]>([]);
+  const insets = useSafeAreaInsets();
+  const { groups, refreshGroups } = useUsers();
+  const { settings } = useSettings();
 
-  const scrollViewRef = useRef<ScrollView>(null);
-
-  const { group_id, name, profile_photo } = useLocalSearchParams<{
+  const params = useLocalSearchParams<{
     group_id: string;
     name: string;
+    description: string;
     profile_photo: string;
+    created_by: string;
+    created_at: string;
+    rowid: string;
   }>();
 
+  const groupId = typeof params.group_id === "string" ? params.group_id : "";
+
+  const foundGroup = groups.find((group) => group.id === groupId);
+
+  const groupName =
+    (typeof params.name === "string" && params.name.trim()) ||
+    foundGroup?.name ||
+    "Group";
+
+  const photoUrl =
+    getProfilePhotoUrl(params.profile_photo) ?? foundGroup?.photoUrl ?? null;
+
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<"auth" | "network" | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
+  const [menuTarget, setMenuTarget] = useState<ChatMessage | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [myUsername, setMyUsername] = useState<string | null>(null);
+  const [memberCount, setMemberCount] = useState<number | null>(null);
+
+  const scrollViewRef = useRef<ScrollView>(null);
+  const positionsRef = useRef<Record<string, number>>({});
+  const nearBottomRef = useRef(true);
+  const didInitialScrollRef = useRef(false);
+  const fetchingRef = useRef(false);
+  const didLoadRef = useRef(false);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const settingsRef = useRef(settings);
+
   useEffect(() => {
-    const messagesInstance = new Messages();
+    settingsRef.current = settings;
+  }, [settings]);
 
-    const loadMessages = async () => {
-      try {
-        const result = await messagesInstance.get_group_msg(group_id);
+  useEffect(() => {
+    let active = true;
 
-        if (result) {
-          setMessages(result);
-        }
-      } catch (error) {
-        console.error("Error loading group messages:", error);
+    getStoredUsername().then((stored) => {
+      if (active) {
+        setMyUsername(stored);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Reset per-conversation view state when the group changes. The writes are
+  // deferred into a promise callback so no state or ref is touched
+  // synchronously inside the effect body.
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      positionsRef.current = {};
+      didInitialScrollRef.current = false;
+      nearBottomRef.current = true;
+      didLoadRef.current = false;
+      setMessages([]);
+      setLoading(true);
+      setLoadError(null);
+      setSendError(null);
+      setReplyTarget(null);
+      setMenuTarget(null);
+    });
+  }, [groupId]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current);
       }
     };
+  }, []);
 
-    loadMessages();
+  const loadMessages = useCallback(async () => {
+    if (!groupId || fetchingRef.current) {
+      return [] as ChatMessage[];
+    }
 
-    const interval = setInterval(loadMessages, 250);
+    fetchingRef.current = true;
 
-    return () => clearInterval(interval);
-  }, [group_id]);
+    try {
+      const messagesInstance = new Messages();
+      const rows = await messagesInstance.get_group_msg(groupId);
 
+      if (rows === null) {
+        throw Object.assign(new Error("NOT_AUTHENTICATED"), { status: 401 });
+      }
+
+      const next = groupMessages(rows, groupId);
+
+      setMessages((current) => (hasSameMessages(current, next) ? current : next));
+      setLoadError(null);
+
+      return next;
+    } catch (error) {
+      console.log("GROUP MESSAGES ERROR:", error);
+
+      setLoadError(
+        (error as { status?: number })?.status === 401 ? "auth" : "network",
+      );
+
+      return [] as ChatMessage[];
+    } finally {
+      fetchingRef.current = false;
+
+      if (!didLoadRef.current) {
+        didLoadRef.current = true;
+        setLoading(false);
+      }
+    }
+  }, [groupId]);
+
+  const loadMembers = useCallback(async () => {
+    if (!groupId) {
+      return;
+    }
+
+    try {
+      const rows = await new Groups().get_members(groupId);
+      setMemberCount(mapMembers(rows).length);
+    } catch (error) {
+      console.log("GROUP MEMBERS ERROR:", error);
+      setMemberCount(null);
+    }
+  }, [groupId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const tick = async () => {
+        if (!active) {
+          return;
+        }
+
+        await loadMessages();
+      };
+
+      tick();
+      loadMembers();
+
+      const interval = setInterval(tick, POLL_INTERVAL_MS);
+
+      return () => {
+        active = false;
+        clearInterval(interval);
+      };
+    }, [loadMessages, loadMembers]),
+  );
+
+  // Jump to the newest message on first load, afterwards only when the user is
+  // already following the conversation.
   useEffect(() => {
-    if (messages.length === 0) return;
+    if (messages.length === 0) {
+      return;
+    }
+
+    if (!didInitialScrollRef.current) {
+      didInitialScrollRef.current = true;
+
+      const timer = setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: false });
+      }, 60);
+
+      return () => clearTimeout(timer);
+    }
+
+    if (!nearBottomRef.current) {
+      return;
+    }
 
     const timer = setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({
-        animated: false,
-      });
-    }, 100);
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 60);
 
     return () => clearTimeout(timer);
   }, [messages]);
 
-  const photoUrl = profile_photo ? `${API_URL}${profile_photo}` : null;
+  const messagesById = useMemo(() => {
+    const map = new Map<string, ChatMessage>();
+
+    for (const message of messages) {
+      map.set(message.id, message);
+    }
+
+    return map;
+  }, [messages]);
+
+  const chatList = useMemo(() => buildChatList(messages), [messages]);
+
+  const scrollToMessage = useCallback((id: string) => {
+    const offset = positionsRef.current[id];
+
+    if (offset === undefined) {
+      return;
+    }
+
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(offset - 70, 0),
+      animated: true,
+    });
+
+    setHighlightedId(id);
+
+    if (highlightTimerRef.current) {
+      clearTimeout(highlightTimerRef.current);
+    }
+
+    highlightTimerRef.current = setTimeout(() => setHighlightedId(null), 1800);
+  }, []);
+
+  const canSend = draft.trim().length > 0 && !sending;
+
+  const sendMessage = async () => {
+    if (!groupId) {
+      return;
+    }
+
+    const text = draft.trim();
+
+    if (!text || sending) {
+      return;
+    }
+
+    setSending(true);
+    setSendError(null);
+
+    try {
+      const messagesInstance = new Messages();
+      const result = await messagesInstance.send_group_msg(
+        groupId,
+        text,
+        replyTarget ? replyTarget.id : undefined,
+      );
+
+      if (result === null) {
+        throw Object.assign(new Error("NOT_AUTHENTICATED"), { status: 401 });
+      }
+
+      // Draft and reply selection are only cleared once the server accepted
+      // the message.
+      setDraft("");
+      setReplyTarget(null);
+
+      if (settingsRef.current.vibrateOnSend) {
+        Vibration.vibrate(12);
+      }
+
+      await loadMessages();
+      await refreshGroups();
+    } catch (error) {
+      console.log("GROUP SEND ERROR:", error);
+
+      setSendError(
+        (error as { status?: number })?.status === 401
+          ? "You're signed out. Log in again to send messages."
+          : "Message not sent. Check your connection and try again.",
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const senderLabel = (message: ChatMessage) => {
+    const sender = message.sender.trim();
+
+    if (!sender) {
+      return "Unknown";
+    }
+
+    return myUsername && sender.toLowerCase() === myUsername ? "You" : sender;
+  };
+
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+
+      return;
+    }
+
+    router.replace("/main_page/main");
+  };
+
+  const openProfile = (username: string) => {
+    if (!username.trim()) {
+      return;
+    }
+
+    router.push({
+      pathname: "/main_page/userprofile",
+      params: { username, profile_photo: "" },
+    });
+  };
+
+  const openDetails = () => {
+    if (!groupId) {
+      return;
+    }
+
+    router.push({
+      pathname: "/main_page/groupdetails",
+      params: {
+        group_id: groupId,
+        name: groupName,
+        description:
+          foundGroup?.description ??
+          (typeof params.description === "string" ? params.description : ""),
+        profile_photo: params.profile_photo ?? "",
+        created_by:
+          foundGroup?.createdBy ??
+          (typeof params.created_by === "string" ? params.created_by : ""),
+        created_at:
+          foundGroup?.createdAt ??
+          (typeof params.created_at === "string" ? params.created_at : ""),
+        rowid:
+          foundGroup?.rowid !== null && foundGroup?.rowid !== undefined
+            ? String(foundGroup.rowid)
+            : (params.rowid ?? ""),
+      },
+    });
+  };
+
+  const memberLabel =
+    memberCount === null
+      ? "Group chat"
+      : `${memberCount} ${memberCount === 1 ? "member" : "members"}`;
+
+  const isMine = (message: ChatMessage) =>
+    Boolean(myUsername) &&
+    message.sender.trim().toLowerCase() === myUsername?.toLowerCase();
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "android" ? "padding" : "height"}
+      behavior={
+        Platform.OS === "android"
+          ? "padding"
+          : Platform.OS === "ios"
+            ? "height"
+            : undefined
+      }
     >
       <View style={styles.chatContainer}>
-        <View style={styles.header}>
+        <View
+          style={[
+            styles.header,
+            { height: 100 + insets.top, paddingTop: insets.top },
+          ]}
+        >
           <Pressable
             style={({ pressed }) => [
               styles.backButton,
               pressed && styles.backButtonPressed,
             ]}
-            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Back to groups"
+            onPress={goBack}
           >
             <Ionicons name="arrow-back" size={23} color="#FFFFFF" />
           </Pressable>
 
-          <View style={styles.profileCircle}>
-            {photoUrl ? (
-              <Image source={{ uri: photoUrl }} style={styles.profileImage} />
-            ) : (
-              <Ionicons name="people" size={22} color="#CD84EA" />
-            )}
-          </View>
+          <Pressable
+            style={({ pressed }) => [
+              styles.headerProfile,
+              pressed && styles.headerProfilePressed,
+            ]}
+            onPress={openDetails}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${groupName} details`}
+          >
+            <View style={styles.profileCircle}>
+              {photoUrl ? (
+                <Image source={{ uri: photoUrl }} style={styles.profileImage} />
+              ) : (
+                <Ionicons name="people" size={22} color="#CD84EA" />
+              )}
+            </View>
 
-          <View style={styles.headerInfo}>
-            <Text style={styles.username} numberOfLines={1}>
-              {name}
-            </Text>
+            <View style={styles.headerInfo}>
+              <Text style={styles.username} numberOfLines={1}>
+                {groupName}
+              </Text>
 
-            <Text style={styles.status}>{messages.length} messages</Text>
-          </View>
+              <Text style={styles.status}>{memberLabel}</Text>
+            </View>
+          </Pressable>
 
-          <Pressable style={styles.moreButton}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.moreButton,
+              pressed && styles.backButtonPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Group details"
+            onPress={openDetails}
+          >
             <Ionicons name="ellipsis-vertical" size={22} color="#FFFFFF" />
           </Pressable>
         </View>
+
         <ScrollView
           ref={scrollViewRef}
           style={styles.messagesContainer}
           contentContainerStyle={styles.messagesContent}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            const { contentOffset, contentSize, layoutMeasurement } =
+              event.nativeEvent;
+            const distanceFromBottom =
+              contentSize.height - (contentOffset.y + layoutMeasurement.height);
+
+            nearBottomRef.current = distanceFromBottom < NEAR_BOTTOM_THRESHOLD;
+          }}
         >
-          {messages.map((message) => (
-            <ChatBox
-              key={message[1]}
-              sender={message[5]}
-              content={message[2]}
-              createdAt={message[8]}
-              seenAt={message[9]}
-            />
-          ))}
+          {messages.length === 0 ? (
+            loading ? (
+              <View style={styles.stateBox}>
+                <ActivityIndicator color="#A66CFF" />
+
+                <Text style={styles.stateText}>Loading messages…</Text>
+              </View>
+            ) : loadError === "auth" ? (
+              <View style={styles.stateBox}>
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={28}
+                  color="#777887"
+                />
+
+                <Text style={styles.stateTitle}>Session expired</Text>
+
+                <Text style={styles.stateText}>
+                  Log in again to read this group&apos;s messages.
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Go to login"
+                  style={({ pressed }) => [
+                    styles.retryButton,
+                    pressed && styles.retryPressed,
+                  ]}
+                  onPress={() => router.replace("/login")}
+                >
+                  <Text style={styles.retryText}>Go to login</Text>
+                </Pressable>
+              </View>
+            ) : loadError ? (
+              <View style={styles.stateBox}>
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={26}
+                  color="#777887"
+                />
+
+                <Text style={styles.stateTitle}>Couldn&apos;t load messages</Text>
+
+                <Text style={styles.stateText}>
+                  Check your connection and try again.
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry loading messages"
+                  style={({ pressed }) => [
+                    styles.retryButton,
+                    pressed && styles.retryPressed,
+                  ]}
+                  onPress={loadMessages}
+                >
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.stateBox}>
+                <Ionicons name="people-outline" size={30} color="#777887" />
+
+                <Text style={styles.stateTitle}>No messages yet</Text>
+
+                <Text style={styles.stateText}>
+                  Say hi to {groupName || "the group"}.
+                </Text>
+              </View>
+            )
+          ) : null}
+
+          {loadError && messages.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading messages"
+              style={styles.reconnectBanner}
+              onPress={loadMessages}
+            >
+              <Ionicons name="cloud-offline-outline" size={16} color="#C9C6D4" />
+
+              <Text style={styles.reconnectText}>
+                Not connected — tap to retry
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {chatList.map((item) => {
+            if (item.kind === "day") {
+              return (
+                <View key={item.key} style={styles.daySeparator}>
+                  <Text style={styles.daySeparatorText}>{item.label}</Text>
+                </View>
+              );
+            }
+
+            const message = item.message;
+            const referenced = message.replyTo
+              ? messagesById.get(message.replyTo)
+              : undefined;
+
+            return (
+              <View
+                key={message.id}
+                style={item.groupedWithPrevious ? styles.groupedRow : undefined}
+                onLayout={(event) => {
+                  positionsRef.current[message.id] = event.nativeEvent.layout.y;
+                }}
+              >
+                <ChatBox
+                  sender={message.sender}
+                  content={message.content}
+                  createdAt={message.createdAt}
+                  seenAt={message.seenAt}
+                  currentUsername={myUsername}
+                  showSender={!item.groupedWithPrevious}
+                  // The backend stores one seen_at per message with no reader
+                  // attribution, so groups never claim "seen".
+                  showSeenStatus={false}
+                  onSenderPress={
+                    !isMine(message) && message.sender.trim()
+                      ? () => openProfile(message.sender.trim())
+                      : undefined
+                  }
+                  highlighted={highlightedId === message.id}
+                  onLongPress={() => setMenuTarget(message)}
+                  reply={
+                    message.replyTo
+                      ? {
+                          senderName: referenced
+                            ? senderLabel(referenced)
+                            : "Unknown",
+                          preview: referenced
+                            ? messagePreview(referenced.content)
+                            : "",
+                          available: Boolean(referenced),
+                          onPress: referenced
+                            ? () => scrollToMessage(referenced.id)
+                            : undefined,
+                        }
+                      : null
+                  }
+                />
+              </View>
+            );
+          })}
         </ScrollView>
-        <View style={styles.sendbar}>
-          <Pressable style={styles.attachButton}>
-            <Ionicons name="add" size={25} color="#A8A5B2" />
-          </Pressable>
 
-          <TextInput
-            style={styles.input}
-            placeholder="Message group..."
-            placeholderTextColor="#777785"
-            value={search}
-            onChangeText={setSearch}
-            multiline
-          />
+        <View style={styles.composerArea}>
+          {replyTarget ? (
+            <ReplyPreview
+              senderName={senderLabel(replyTarget)}
+              preview={messagePreview(replyTarget.content)}
+              onCancel={() => setReplyTarget(null)}
+            />
+          ) : null}
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.sendButton,
-              pressed && styles.sendButtonPressed,
+          {sendError ? <Text style={styles.sendErrorText}>{sendError}</Text> : null}
+
+          <View
+            style={[
+              styles.sendbar,
+              { marginBottom: 30 + insets.bottom },
             ]}
-            onPress={async () => {
-              if (!search.trim()) return;
-
-              try {
-                const messagesInstance = new Messages();
-
-                await messagesInstance.send_group_msg(group_id, search);
-
-                setSearch("");
-              } catch (error) {
-                console.error("Error sending group message:", error);
-              }
-            }}
           >
-            <Ionicons name="send" size={19} color="#FFFFFF" />
-          </Pressable>
+            <TextInput
+              style={styles.input}
+              placeholder="Message group..."
+              placeholderTextColor="#777785"
+              value={draft}
+              onChangeText={(text) => {
+                setDraft(text);
+
+                if (sendError) {
+                  setSendError(null);
+                }
+              }}
+              multiline
+            />
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send message"
+              disabled={!canSend}
+              style={({ pressed }) => [
+                styles.sendButton,
+                !canSend && styles.sendButtonDisabled,
+                pressed && canSend && styles.sendButtonPressed,
+              ]}
+              onPress={sendMessage}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="send" size={19} color="#FFFFFF" />
+              )}
+            </Pressable>
+          </View>
         </View>
       </View>
+
+      <ActionMenu
+        visible={menuTarget !== null}
+        title={
+          menuTarget
+            ? senderLabel(menuTarget) === "You"
+              ? "Your message"
+              : `Message from ${senderLabel(menuTarget)}`
+            : undefined
+        }
+        subtitle={menuTarget ? messagePreview(menuTarget.content, 140) : undefined}
+        items={[
+          ...(menuTarget && menuTarget.content.trim()
+            ? [
+                {
+                  label: "Copy",
+                  icon: "copy-outline" as const,
+                  onPress: () => {
+                    const target = menuTarget;
+
+                    setMenuTarget(null);
+                    void copyText(target.content, "Message copied");
+                  },
+                },
+              ]
+            : []),
+          {
+            label: "Reply",
+            icon: "arrow-undo-outline",
+            onPress: () => {
+              if (menuTarget) {
+                setReplyTarget(menuTarget);
+              }
+
+              setMenuTarget(null);
+            },
+          },
+          ...(menuTarget && !isMine(menuTarget) && menuTarget.sender.trim()
+            ? [
+                {
+                  label: "View profile",
+                  icon: "person-outline" as const,
+                  onPress: () => {
+                    const username = menuTarget.sender.trim();
+                    setMenuTarget(null);
+                    openProfile(username);
+                  },
+                },
+              ]
+            : []),
+        ]}
+        onClose={() => setMenuTarget(null)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -168,10 +748,11 @@ const styles = StyleSheet.create({
   chatContainer: {
     flex: 1,
     width: "100%",
+    maxWidth: 860,
+    alignSelf: "center",
   },
 
   header: {
-    height: 100,
     paddingHorizontal: 15,
     paddingBottom: 12,
     backgroundColor: "#0C0B0F",
@@ -184,7 +765,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: 42,
     height: 42,
-    marginRight: 7,
+    marginRight: 6,
     borderRadius: 21,
     justifyContent: "center",
     alignItems: "center",
@@ -192,6 +773,16 @@ const styles = StyleSheet.create({
 
   backButtonPressed: {
     backgroundColor: "#1A1920",
+  },
+
+  headerProfile: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-end",
+  },
+
+  headerProfilePressed: {
+    opacity: 0.7,
   },
 
   profileCircle: {
@@ -233,10 +824,9 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     marginLeft: 5,
-    marginBottom: 0,
+    borderRadius: 21,
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 21,
   },
 
   messagesContainer: {
@@ -250,12 +840,104 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
 
+  groupedRow: {
+    marginTop: -3,
+  },
+
+  daySeparator: {
+    alignSelf: "center",
+    marginVertical: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    backgroundColor: "#17161D",
+    borderWidth: 1,
+    borderColor: "#27242F",
+    borderRadius: 12,
+  },
+
+  daySeparatorText: {
+    color: "#8B8A99",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+
+  stateBox: {
+    alignItems: "center",
+    paddingTop: 70,
+    paddingHorizontal: 40,
+  },
+
+  stateTitle: {
+    marginTop: 14,
+    marginBottom: 6,
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "600",
+  },
+
+  stateText: {
+    marginTop: 10,
+    color: "#777887",
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: "center",
+  },
+
+  retryButton: {
+    marginTop: 18,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 15,
+    backgroundColor: "#7627FF",
+  },
+
+  retryPressed: {
+    backgroundColor: "#5F1FD6",
+  },
+
+  retryText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+
+  reconnectBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 14,
+    backgroundColor: "#1B1A22",
+    borderWidth: 1,
+    borderColor: "#34313F",
+  },
+
+  reconnectText: {
+    marginLeft: 8,
+    color: "#C9C6D4",
+    fontSize: 12,
+  },
+
+  composerArea: {
+    paddingTop: 0,
+  },
+
+  sendErrorText: {
+    width: "92%",
+    marginBottom: 8,
+    alignSelf: "center",
+    color: "#FF9A9A",
+    fontSize: 13,
+  },
+
   sendbar: {
     width: "92%",
     minHeight: 55,
     maxHeight: 120,
-    marginBottom: 30,
-    paddingLeft: 8,
+    paddingLeft: 20,
     paddingRight: 7,
     alignSelf: "center",
     backgroundColor: "#292932",
@@ -266,19 +948,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  attachButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
   input: {
     flex: 1,
     paddingTop: 10,
     paddingBottom: 10,
-    paddingHorizontal: 4,
     color: "#FFFFFF",
     fontSize: 16,
   },
@@ -291,6 +964,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#8E00A8",
     justifyContent: "center",
     alignItems: "center",
+  },
+
+  sendButtonDisabled: {
+    backgroundColor: "#3A2A3F",
   },
 
   sendButtonPressed: {

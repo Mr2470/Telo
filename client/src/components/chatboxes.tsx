@@ -29,6 +29,17 @@ type ChatBoxProps = {
   onLongPress?: () => void;
   /** Briefly emphasises the bubble, e.g. after jumping from a reply quote. */
   highlighted?: boolean;
+  /** Signed-in username; avoids a storage read for every bubble. */
+  currentUsername?: string | null;
+  /** Group chats label incoming messages with their sender. */
+  showSender?: boolean;
+  /** Opens the sender's profile when the group sender label is tapped. */
+  onSenderPress?: () => void;
+  /**
+   * Group read receipts are not attributed per member by the backend, so group
+   * bubbles show "sent" only instead of a misleading "seen" check.
+   */
+  showSeenStatus?: boolean;
 };
 
 export default function ChatBox({
@@ -39,16 +50,24 @@ export default function ChatBox({
   reply,
   onLongPress,
   highlighted,
+  currentUsername,
+  showSender,
+  onSenderPress,
+  showSeenStatus = true,
 }: ChatBoxProps) {
-  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
+  const [storedUsername, setStoredUsername] = useState<string | null>(null);
 
   useEffect(() => {
+    if (currentUsername) {
+      return;
+    }
+
     const loadUsername = async () => {
       try {
         const username = await AsyncStorage.getItem("username");
 
         if (username) {
-          setCurrentUsername(username);
+          setStoredUsername(username);
         }
       } catch (error) {
         console.log("Error loading username:", error);
@@ -56,10 +75,12 @@ export default function ChatBox({
     };
 
     loadUsername();
-  }, []);
+  }, [currentUsername]);
+
+  const resolvedUsername = currentUsername ?? storedUsername;
 
   const isMine =
-    sender?.trim().toLowerCase() === currentUsername?.trim().toLowerCase();
+    sender?.trim().toLowerCase() === resolvedUsername?.trim().toLowerCase();
 
   const hasTimestamp = Boolean(formatMessageTime(createdAt));
 
@@ -76,6 +97,20 @@ export default function ChatBox({
           pressed && onLongPress && styles.pressed,
         ]}
       >
+        {!isMine && showSender ? (
+          onSenderPress ? (
+            <Pressable
+              onPress={onSenderPress}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${sender} profile`}
+            >
+              <Text style={styles.senderName}>{sender}</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.senderName}>{sender}</Text>
+          )
+        ) : null}
+
         {reply ? (
           <ReplyQuote
             senderName={reply.senderName}
@@ -101,7 +136,11 @@ export default function ChatBox({
           {/* The dot only makes sense when a delivery indicator follows it. */}
           <MessageMetaSeparator visible={hasTimestamp && isMine} />
 
-          <MessageStatusIndicator seenAt={seenAt} isMine={isMine} />
+          <MessageStatusIndicator
+            seenAt={seenAt}
+            isMine={isMine}
+            seenSupported={showSeenStatus}
+          />
         </View>
       </Pressable>
     </View>
@@ -156,6 +195,13 @@ const styles = StyleSheet.create({
 
   pressed: {
     opacity: 0.85,
+  },
+
+  senderName: {
+    marginBottom: 4,
+    color: "#CD84EA",
+    fontSize: 12,
+    fontWeight: "700",
   },
 
   message: {

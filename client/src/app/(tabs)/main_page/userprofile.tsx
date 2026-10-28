@@ -13,9 +13,12 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Users from "../../../../script/main/users";
 
 export default function UserProfilePage() {
+  const insets = useSafeAreaInsets();
+
   const { username, profile_photo } = useLocalSearchParams<{
     username: string;
     profile_photo: string;
@@ -76,12 +79,20 @@ export default function UserProfilePage() {
   }, [username]);
 
   useEffect(() => {
-    loadProfile();
+    // Deferred so no state is set synchronously inside the effect body.
+    Promise.resolve().then(() => {
+      loadProfile();
+    });
   }, [loadProfile]);
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { height: 100 + insets.top, paddingTop: insets.top },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to conversation"
@@ -232,6 +243,9 @@ const styles = StyleSheet.create({
   },
 
   content: {
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
     paddingBottom: 40,
   },
 

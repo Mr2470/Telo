@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/confirmdialog";
 import { SettingsRow, SettingsSection } from "@/components/settingsrow";
 import { API_URL } from "@/utils/api";
 import { formatMonthYear } from "@/utils/datetime";
@@ -8,7 +9,8 @@ import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { fetch as expoFetch } from "expo/fetch";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Alert,
   Image,
@@ -26,6 +28,8 @@ import { getStoredUsername, logOut } from "../../../../script/auth/session";
 import Users from "../../../../script/main/users";
 
 export default function Profile() {
+  const insets = useSafeAreaInsets();
+
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
   const [createdAt, setCreatedAt] = useState<string | null>(null);
@@ -39,9 +43,13 @@ export default function Profile() {
 
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [bioError, setBioError] = useState<string | null>(null);
+  const [logoutVisible, setLogoutVisible] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const photoUrl = getProfilePhotoUrl(profilePhoto);
 
-  const loadProfilePhoto = async (storedUsername: string) => {
+  const loadProfilePhoto = useCallback(async (storedUsername: string) => {
     try {
       const normalizedUsername = storedUsername.trim().toLowerCase();
 
@@ -101,12 +109,12 @@ export default function Profile() {
 
       setProfilePhoto(null);
     }
-  };
+  }, []);
   /**
    * Reads the signed-in user's profile (bio, photo, join date) from the
    * backend. Falls back to the profile-photo endpoint when /users fails.
    */
-  const loadAccount = async (storedUsername: string) => {
+  const loadAccount = useCallback(async (storedUsername: string) => {
     try {
       const users = new Users();
       const rows = await users.get_all_users();
@@ -124,7 +132,7 @@ export default function Profile() {
     }
 
     await loadProfilePhoto(storedUsername);
-  };
+  }, [loadProfilePhoto]);
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -150,7 +158,7 @@ export default function Profile() {
     };
 
     loadProfile();
-  }, []);
+  }, [loadAccount]);
   const uploadProfilePicture = async () => {
     try {
       const permission =
@@ -299,8 +307,7 @@ export default function Profile() {
     const cleanedBio = newBio.trim();
 
     if (!cleanedBio) {
-      Alert.alert(
-        "Bio can't be empty",
+      setBioError(
         "Write something for your bio, or cancel to keep the current one.",
       );
 
@@ -309,14 +316,12 @@ export default function Profile() {
 
     // The backend takes the bio in the URL path, so a slash cannot be sent.
     if (cleanedBio.includes("/")) {
-      Alert.alert(
-        "Unsupported character",
-        'Bios can\'t contain the "/" character.',
-      );
+      setBioError('Bios can\'t contain the "/" character.');
 
       return;
     }
 
+    setBioError(null);
     setSaving(true);
 
     try {
@@ -339,7 +344,6 @@ export default function Profile() {
         }
       }
 
-      Alert.alert("Bio updated", "Your bio has been saved.");
     } catch (error) {
       console.log("BIO SAVE ERROR:", error);
 
@@ -355,33 +359,29 @@ export default function Profile() {
             ? "Bio editing isn't available on this server yet. Your bio wasn't changed."
             : "The server rejected the change. Your bio wasn't updated.";
 
-      Alert.alert("Couldn't update bio", message);
+      setBioError(message);
     } finally {
       setSaving(false);
     }
   };
 
   const logout = () => {
-    Alert.alert("Log out", "Are you sure you want to log out?", [
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-      {
-        text: "Log Out",
-        style: "destructive",
+    setLogoutError(null);
+    setLogoutVisible(true);
+  };
 
-        onPress: async () => {
-          try {
-            await logOut();
-          } catch (error) {
-            console.log("LOGOUT ERROR:", error);
+  const doLogout = async () => {
+    setLoggingOut(true);
+    setLogoutError(null);
 
-            Alert.alert("Error", "Could not log out. Please try again.");
-          }
-        },
-      },
-    ]);
+    try {
+      await logOut();
+    } catch (error) {
+      console.log("LOGOUT ERROR:", error);
+      setLogoutError("Could not log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -392,7 +392,10 @@ export default function Profile() {
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingTop: insets.top },
+          ]}
         >
           <View style={styles.profileSection}>
             <Pressable
@@ -465,6 +468,7 @@ export default function Profile() {
               <Pressable
                 onPress={() => {
                   setNewBio(bio);
+                  setBioError(null);
                   setBioModal(true);
                 }}
               >
@@ -584,6 +588,8 @@ export default function Profile() {
 
             <Text style={styles.characterCount}>{newBio.length}/160</Text>
 
+            {bioError ? <Text style={styles.bioError}>{bioError}</Text> : null}
+
             <Pressable
               style={styles.saveButton}
               onPress={saveBio}
@@ -603,6 +609,22 @@ export default function Profile() {
           </View>
         </View>
       </Modal>
+
+      <ConfirmDialog
+        visible={logoutVisible}
+        title="Log out of Telo?"
+        message="You'll need to sign in again to see your messages."
+        confirmLabel="Log out"
+        destructive
+        busy={loggingOut}
+        error={logoutError}
+        onConfirm={doLogout}
+        onCancel={() => {
+          if (!loggingOut) {
+            setLogoutVisible(false);
+          }
+        }}
+      />
     </View>
   );
 }
@@ -614,6 +636,9 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
     paddingBottom: 20,
   },
 
@@ -845,6 +870,13 @@ const styles = StyleSheet.create({
     textAlign: "right",
     marginTop: 7,
     fontSize: 12,
+  },
+
+  bioError: {
+    marginTop: 6,
+    color: "#FF9A9A",
+    fontSize: 12,
+    lineHeight: 17,
   },
 
   saveButton: {

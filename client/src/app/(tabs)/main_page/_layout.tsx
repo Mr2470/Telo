@@ -15,6 +15,8 @@ export default function MainLayout() {
         <Stack.Screen name="chatpage" />
         <Stack.Screen name="userprofile" />
         <Stack.Screen name="grouppage" />
+        <Stack.Screen name="groupdetails" />
+        <Stack.Screen name="groupcreate" />
       </Stack>
     </UsersProvider>
   );

@@ -145,6 +145,46 @@ export function formatDayLabel(value?: string | null): string {
     : `${label} ${date.getFullYear()}`;
 }
 
+/**
+ * Compact label for a conversation list: the time for messages from today,
+ * "Yesterday", or a short date. Returns an empty string for invalid input.
+ */
+export function formatConversationTime(value?: string | null): string {
+  const date = parseTimestamp(value);
+
+  if (!date) {
+    return "";
+  }
+
+  const today = new Date();
+  const key = dayKey(value);
+  const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(
+    today.getDate(),
+  )}`;
+  const yesterday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - 1,
+  );
+  const yesterdayKey = `${yesterday.getFullYear()}-${pad(
+    yesterday.getMonth() + 1,
+  )}-${pad(yesterday.getDate())}`;
+
+  if (key === todayKey) {
+    return formatMessageTime(value);
+  }
+
+  if (key === yesterdayKey) {
+    return "Yesterday";
+  }
+
+  const label = `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
+
+  return date.getFullYear() === today.getFullYear()
+    ? label
+    : `${label} ${date.getFullYear()}`;
+}
+
 /** "October 2026" — used for "Member since" rows. */
 export function formatMonthYear(value?: string | null): string {
   const date = parseTimestamp(value);

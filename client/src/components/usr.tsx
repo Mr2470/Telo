@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 type UsrProps = {
   profile_photo: string | null;
   name: string;
-  onLongPress: () => void;
+  onLongPress?: () => void;
 };
 
 export default function Usr({ profile_photo, name, onLongPress }: UsrProps) {

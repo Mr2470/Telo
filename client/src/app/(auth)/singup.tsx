@@ -1,7 +1,9 @@
 import { router } from "expo-router";
 import React, { useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   StyleSheet,
@@ -11,13 +13,65 @@ import {
 } from "react-native";
 import register_usr from "../../../script/auth/register";
 export default function Signup() {
+  const insets = useSafeAreaInsets();
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [emailaddr, setEmail] = useState("");
   const [con_password, set_con_password] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const signUp = async () => {
+    if (submitting) {
+      return;
+    }
+
+    if (!username.trim() || !emailaddr.trim() || !password) {
+      setError("Fill in your username, email and password.");
+      return;
+    }
+
+    if (!emailaddr.includes("@")) {
+      setError("Enter a valid email address.");
+      return;
+    }
+
+    if (password !== con_password) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    const new_usr = new register_usr(
+      username,
+      password,
+      con_password,
+      emailaddr,
+    );
+    const result = await new_usr.register_usr_database();
+
+    setSubmitting(false);
+
+    if (!result?.ok) {
+      setError(result?.message ?? "Registration failed. Please try again.");
+
+      return;
+    }
+
+    router.push("/verification");
+  };
+
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { height: 260 + insets.top, paddingTop: insets.top + 80 },
+        ]}
+      >
         <Image
           source={require("../../../public/logo3.png")}
           style={styles.logo}
@@ -33,6 +87,7 @@ export default function Signup() {
             <TextInput
               style={styles.input}
               placeholder="Username"
+              placeholderTextColor="#8A8A8A"
               onChangeText={setUsername}
             />
           </View>
@@ -43,6 +98,7 @@ export default function Signup() {
             <TextInput
               style={styles.input}
               placeholder="example@email.com"
+              placeholderTextColor="#8A8A8A"
               keyboardType="email-address"
               onChangeText={setEmail}
             />
@@ -54,7 +110,8 @@ export default function Signup() {
             <TextInput
               style={styles.input}
               placeholder="Password"
-              // secureTextEntry
+              placeholderTextColor="#8A8A8A"
+              secureTextEntry
               onChangeText={setPassword}
             />
           </View>
@@ -66,27 +123,30 @@ export default function Signup() {
               onChangeText={set_con_password}
               style={styles.input}
               placeholder="Confirm password"
-              // secureTextEntry
+              placeholderTextColor="#8A8A8A"
+              secureTextEntry
             />
           </View>
         </View>
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Sign up"
+          disabled={submitting}
           style={({ pressed }) => [
             styles.button,
-            pressed && styles.buttonPressed,
+            submitting && styles.buttonDisabled,
+            pressed && !submitting && styles.buttonPressed,
           ]}
-          onPress={async () => {
-            const new_usr = new register_usr(
-              username,
-              password,
-              con_password,
-              emailaddr,
-            );
-
-            await new_usr.register_usr_database();
-          }}
+          onPress={signUp}
         >
-          <Text style={styles.buttonText}>Sign Up</Text>
+          {submitting ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.buttonText}>Sign Up</Text>
+          )}
         </Pressable>
       </View>
       <View style={styles.loginContainer}>
@@ -118,9 +178,9 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    // margin left margin right
-    marginHorizontal: 30,
-
+    width: "86%",
+    maxWidth: 430,
+    alignSelf: "center",
     backgroundColor: "white",
 
     borderRadius: 8,
@@ -217,5 +277,16 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     backgroundColor: "#340C92",
+  },
+
+  buttonDisabled: {
+    opacity: 0.65,
+  },
+
+  error: {
+    marginTop: 10,
+    color: "#B3261E",
+    fontSize: 13,
+    lineHeight: 18,
   },
 });

@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { API_URL } from "../../src/utils/api";
+import { API_URL, apiErrorFromResponse } from "../../src/utils/api";
 
 /**
  * Placeholder the backend uses for "no reply target".
@@ -23,7 +23,7 @@ export default class Messages {
       },
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
@@ -44,7 +44,7 @@ export default class Messages {
       },
     );
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.text();
   }
@@ -72,7 +72,7 @@ export default class Messages {
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
@@ -93,7 +93,7 @@ export default class Messages {
       },
     );
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
@@ -114,15 +114,20 @@ export default class Messages {
       },
     );
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
-  async send_group_msg(group_id, content) {
+  /**
+   * Sends a group message. `reply_to` is the id of the message being replied
+   * to, or omitted for a normal message; the server stores `NULL` for the
+   * `"string"` placeholder.
+   */
+  async send_group_msg(group_id, content, reply_to) {
     const data = {
       receiver: group_id,
       content: content,
-      reply_to: NO_REPLY,
+      reply_to: reply_to && reply_to !== "" ? reply_to : NO_REPLY,
     };
     const token = await AsyncStorage.getItem("access_token");
     if (!token) {
@@ -138,7 +143,7 @@ export default class Messages {
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
@@ -168,7 +173,7 @@ export default class Messages {
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return true;
   }
