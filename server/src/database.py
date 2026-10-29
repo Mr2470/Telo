@@ -170,7 +170,7 @@ def create_table_group_members():
     c.execute("""
     CREATE TABLE group_members (
     group_id text,
-    user_id text UNIQUE PRIMARY KEY,
+    user_id text,
     username,
     role text,
     joined_at text
@@ -468,13 +468,14 @@ def return_messages_group_chat(group_id):
 if __name__ == "__main__":
     # execute user commands if the script is called directly
     pass
-    conn = sqlite3.connect(MESSAGES_DB)
+    conn = sqlite3.connect(GROUPS_DB)
     c = conn.cursor()
 
     c.execute("""
-    ALTER TABLE messages ADD COLUMN reply_to text
+    DROP TABLE group_members
     """,)
     conn.commit()
+    create_table_group_members()
 
     conn.close()
     

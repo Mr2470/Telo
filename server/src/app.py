@@ -318,7 +318,7 @@ async def websocket_endpoint(websocket: WebSocket):
 # ------- BIOGRAPHY -------
 # -------------------------
 
-@app.post('users/biography/{bio}')
+@app.post('/users/biography/{bio}')
 def update_biography(
     bio: str,
     current_user: dict = Depends(get_current_user)
