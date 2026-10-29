@@ -2,19 +2,21 @@ import { UsersProvider } from "@/contex/usercontex";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs, usePathname } from "expo-router";
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 
 export default function tabsLayout() {
   const pathname = usePathname();
 
   const isChatPage = pathname.includes("/chatpage");
+  const isGroupPage = pathname.includes("/grouppage");
 
   return (
     <UsersProvider>
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarStyle: isChatPage ? styles.hiddenTabBar : styles.tabBar,
+          tabBarStyle:
+            isChatPage || isGroupPage ? styles.hiddenTabBar : styles.tabBar,
           tabBarShowLabel: false,
           tabBarActiveTintColor: "#FFFFFF",
           tabBarInactiveTintColor: "#85838F",
@@ -68,11 +70,20 @@ export default function tabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     position: "absolute",
-    left: "40%",
-    right: "30%",
-    marginHorizontal: 90,
-    bottom: 22,
 
+    ...(Platform.OS === "web"
+      ? {
+          left: "50%",
+          width: 180,
+          transform: [{ translateX: -90 }],
+        }
+      : {
+          left: 0,
+          right: 0,
+          marginHorizontal: 90,
+        }),
+
+    bottom: 22,
     height: 68,
 
     backgroundColor: "#292832",
@@ -81,7 +92,6 @@ const styles = StyleSheet.create({
 
     borderWidth: 1,
     borderColor: "#3B3945",
-
     borderTopWidth: 1,
 
     paddingHorizontal: 5,

@@ -1,19 +1,35 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Messages from "../../script/main/messages";
+
 type User = {
   id: string;
   username: string;
   profile_photo: string;
 };
+
+type Group = {
+  id: string;
+  name: string;
+  description: string;
+  profile_photo: string;
+  created_by: string;
+  created_at: string;
+};
+
 type UsersContextType = {
   users: User[];
+  groups: Group[];
   removeUser: (id: string) => void;
   restoreUser: (username: string) => Promise<void>;
 };
+
 const UsersContext = createContext<UsersContextType | null>(null);
+
 export function UsersProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<User[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+
   useEffect(() => {
     const messages = new Messages();
 
@@ -49,13 +65,59 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
 
         setUsers(newUsers);
       } catch (error) {
-        console.error("🔥 ERROR:", error);
+        console.error("ERROR GETTING USERS:", error);
+      }
+    };
+
+    const updateGroups = async () => {
+      try {
+        const accessToken = await AsyncStorage.getItem("access_token");
+
+        if (!accessToken) {
+          setGroups([]);
+          return;
+        }
+
+        const response = await fetch(
+          "http://194.48.198.64:8080/contacts/groups",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+          },
+        );
+
+        if (!response.ok) {
+          throw new Error(`Failed to get groups: ${response.status}`);
+        }
+
+        const groupData = await response.json();
+
+        const newGroups: Group[] = groupData
+          .filter((group: any): group is any[] => Array.isArray(group))
+          .map((group: any[]) => ({
+            id: group[1],
+            name: group[2],
+            description: group[3],
+            profile_photo: group[4] ?? "",
+            created_by: group[5],
+            created_at: group[6],
+          }));
+
+        setGroups(newGroups);
+      } catch (error) {
+        console.error("ERROR GETTING GROUPS:", error);
       }
     };
 
     updateUsers();
+    updateGroups();
 
-    const interval = setInterval(updateUsers, 3000);
+    const interval = setInterval(() => {
+      updateUsers();
+      updateGroups();
+    }, 3000);
 
     return () => {
       clearInterval(interval);
@@ -89,7 +151,9 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
       setUsers((currentUsers) =>
         currentUsers.filter((currentUser) => currentUser.id !== id),
       );
-    } catch (error) {}
+    } catch (error) {
+      console.error("ERROR REMOVING USER:", error);
+    }
   }
 
   async function restoreUser(username: string) {
@@ -109,13 +173,16 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
         "hidden_users",
         JSON.stringify(updatedHiddenUsers),
       );
-    } catch (error) {}
+    } catch (error) {
+      console.error("ERROR RESTORING USER:", error);
+    }
   }
 
   return (
     <UsersContext.Provider
       value={{
         users,
+        groups,
         removeUser,
         restoreUser,
       }}

@@ -48,7 +48,7 @@ export default function ChatPage() {
 
     loadMessages();
 
-    const interval = setInterval(loadMessages, 5000);
+    const interval = setInterval(loadMessages, 250);
 
     return () => clearInterval(interval);
   }, [username]);
