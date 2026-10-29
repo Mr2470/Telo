@@ -1,22 +1,73 @@
+import {
+  MessageMetaSeparator,
+  MessageStatusIndicator,
+  MessageTimestamp,
+} from "@/components/messagemeta";
+import ReplyQuote from "@/components/replyquote";
+import { formatMessageTime } from "@/utils/datetime";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+export type ChatReplyQuote = {
+  senderName: string;
+  preview: string;
+  available: boolean;
+  onPress?: () => void;
+};
 
 type ChatBoxProps = {
   sender: string;
   content: string;
+  /** Backend `created_at` of the message. */
+  createdAt?: string | null;
+  /** Backend `seen_at`; only meaningful for outgoing messages. */
+  seenAt?: string | null;
+  /** Set when the message references another message (`reply_to`). */
+  reply?: ChatReplyQuote | null;
+  /** Opens the message action menu. */
+  onLongPress?: () => void;
+  /** Briefly emphasises the bubble, e.g. after jumping from a reply quote. */
+  highlighted?: boolean;
+  /** Signed-in username; avoids a storage read for every bubble. */
+  currentUsername?: string | null;
+  /** Group chats label incoming messages with their sender. */
+  showSender?: boolean;
+  /** Opens the sender's profile when the group sender label is tapped. */
+  onSenderPress?: () => void;
+  /**
+   * Group read receipts are not attributed per member by the backend, so group
+   * bubbles show "sent" only instead of a misleading "seen" check.
+   */
+  showSeenStatus?: boolean;
 };
 
-export default function ChatBox({ sender, content }: ChatBoxProps) {
-  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
+export default function ChatBox({
+  sender,
+  content,
+  createdAt,
+  seenAt,
+  reply,
+  onLongPress,
+  highlighted,
+  currentUsername,
+  showSender,
+  onSenderPress,
+  showSeenStatus = true,
+}: ChatBoxProps) {
+  const [storedUsername, setStoredUsername] = useState<string | null>(null);
 
   useEffect(() => {
+    if (currentUsername) {
+      return;
+    }
+
     const loadUsername = async () => {
       try {
         const username = await AsyncStorage.getItem("username");
 
         if (username) {
-          setCurrentUsername(username);
+          setStoredUsername(username);
         }
       } catch (error) {
         console.log("Error loading username:", error);
@@ -24,19 +75,52 @@ export default function ChatBox({ sender, content }: ChatBoxProps) {
     };
 
     loadUsername();
-  }, []);
+  }, [currentUsername]);
+
+  const resolvedUsername = currentUsername ?? storedUsername;
 
   const isMine =
-    sender?.trim().toLowerCase() === currentUsername?.trim().toLowerCase();
+    sender?.trim().toLowerCase() === resolvedUsername?.trim().toLowerCase();
+
+  const hasTimestamp = Boolean(formatMessageTime(createdAt));
 
   return (
     <View style={[styles.messageRow, isMine ? styles.myRow : styles.otherRow]}>
-      <View
-        style={[
+      <Pressable
+        onLongPress={onLongPress}
+        delayLongPress={300}
+        disabled={!onLongPress}
+        style={({ pressed }) => [
           styles.messageContainer,
           isMine ? styles.myContainer : styles.otherContainer,
+          highlighted && styles.highlighted,
+          pressed && onLongPress && styles.pressed,
         ]}
       >
+        {!isMine && showSender ? (
+          onSenderPress ? (
+            <Pressable
+              onPress={onSenderPress}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${sender} profile`}
+            >
+              <Text style={styles.senderName}>{sender}</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.senderName}>{sender}</Text>
+          )
+        ) : null}
+
+        {reply ? (
+          <ReplyQuote
+            senderName={reply.senderName}
+            preview={reply.preview}
+            isMine={isMine}
+            available={reply.available}
+            onPress={reply.available ? reply.onPress : undefined}
+          />
+        ) : null}
+
         <Text
           style={[
             styles.message,
@@ -45,7 +129,20 @@ export default function ChatBox({ sender, content }: ChatBoxProps) {
         >
           {content}
         </Text>
-      </View>
+
+        <View style={[styles.metaRow, isMine ? styles.metaMine : styles.metaOther]}>
+          <MessageTimestamp createdAt={createdAt} isMine={isMine} />
+
+          {/* The dot only makes sense when a delivery indicator follows it. */}
+          <MessageMetaSeparator visible={hasTimestamp && isMine} />
+
+          <MessageStatusIndicator
+            seenAt={seenAt}
+            isMine={isMine}
+            seenSupported={showSeenStatus}
+          />
+        </View>
+      </Pressable>
     </View>
   );
 }
@@ -67,7 +164,8 @@ const styles = StyleSheet.create({
   messageContainer: {
     maxWidth: "78%",
     paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingTop: 11,
+    paddingBottom: 8,
     borderRadius: 19,
   },
 
@@ -90,6 +188,22 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 5,
   },
 
+  highlighted: {
+    borderWidth: 1,
+    borderColor: "#F0C6FF",
+  },
+
+  pressed: {
+    opacity: 0.85,
+  },
+
+  senderName: {
+    marginBottom: 4,
+    color: "#CD84EA",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
   message: {
     fontSize: 16,
     lineHeight: 22,
@@ -101,5 +215,19 @@ const styles = StyleSheet.create({
 
   otherMessage: {
     color: "#F0F0F2",
+  },
+
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 3,
+  },
+
+  metaMine: {
+    justifyContent: "flex-end",
+  },
+
+  metaOther: {
+    justifyContent: "flex-start",
   },
 });

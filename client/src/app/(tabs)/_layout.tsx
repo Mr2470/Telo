@@ -1,14 +1,36 @@
 import { UsersProvider } from "@/contex/usercontex";
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs, usePathname } from "expo-router";
-import React from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router, Tabs, usePathname } from "expo-router";
+import React, { useEffect } from "react";
 import { Platform, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-export default function tabsLayout() {
+export default function TabsLayout() {
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
+
+  // Direct links (especially on the web) should not render the app shell
+  // without a stored session. The root index does the same check on launch.
+  useEffect(() => {
+    let active = true;
+
+    AsyncStorage.getItem("access_token")
+      .then((token) => {
+        if (active && !token) {
+          router.replace("/login");
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const isChatPage = pathname.includes("/chatpage");
-  const isGroupPage = pathname.includes("/grouppage");
+  const isGroupPage = pathname.includes("/group");
+  const isUserProfilePage = pathname.includes("/userprofile");
 
   return (
     <UsersProvider>
@@ -16,7 +38,9 @@ export default function tabsLayout() {
         screenOptions={{
           headerShown: false,
           tabBarStyle:
-            isChatPage || isGroupPage ? styles.hiddenTabBar : styles.tabBar,
+            isChatPage || isGroupPage || isUserProfilePage
+              ? styles.hiddenTabBar
+              : [styles.tabBar, { bottom: 22 + insets.bottom }],
           tabBarShowLabel: false,
           tabBarActiveTintColor: "#FFFFFF",
           tabBarInactiveTintColor: "#85838F",

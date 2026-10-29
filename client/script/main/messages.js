@@ -1,4 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { API_URL, apiErrorFromResponse } from "../../src/utils/api";
+
+/**
+ * Placeholder the backend uses for "no reply target".
+ * `SendMessageRequest.reply_to` is a required field, and the server stores
+ * `NULL` whenever it equals the string "string".
+ */
+const NO_REPLY = "string";
+
 export default class Messages {
   async get_contacts() {
     const token = await AsyncStorage.getItem("access_token");
@@ -6,7 +15,7 @@ export default class Messages {
       console.log("NO ACCESS TOKEN");
       return null;
     }
-    const response = await fetch("http://194.48.198.64:8080/contacts", {
+    const response = await fetch(`${API_URL}/contacts`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -14,7 +23,7 @@ export default class Messages {
       },
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
@@ -25,7 +34,7 @@ export default class Messages {
       return null;
     }
     const response = await fetch(
-      `http://194.48.198.64:8080/messages?username=${encodeURIComponent("all")}`,
+      `${API_URL}/messages?username=${encodeURIComponent("all")}`,
       {
         method: "GET",
         headers: {
@@ -35,18 +44,26 @@ export default class Messages {
       },
     );
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.text();
   }
-  async send_msg(receiver, content) {
-    const data = { receiver, content };
+  /**
+   * Sends a private message.
+   * `reply_to` must be a message id, or "string" when the message is not a reply.
+   */
+  async send_msg(receiver, content, reply_to) {
+    const data = {
+      receiver,
+      content,
+      reply_to: reply_to && reply_to !== "" ? reply_to : NO_REPLY,
+    };
     const token = await AsyncStorage.getItem("access_token");
     if (!token) {
       console.log("NO ACCESS TOKEN");
       return null;
     }
-    const response = await fetch("http://194.48.198.64:8080/messages", {
+    const response = await fetch(`${API_URL}/messages`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -55,7 +72,7 @@ export default class Messages {
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
@@ -66,7 +83,7 @@ export default class Messages {
       return null;
     }
     const response = await fetch(
-      `http://194.48.198.64:8080/messages?username=${encodeURIComponent(username)}`,
+      `${API_URL}/messages?username=${encodeURIComponent(username)}`,
       {
         method: "GET",
         headers: {
@@ -76,7 +93,7 @@ export default class Messages {
       },
     );
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
@@ -87,7 +104,7 @@ export default class Messages {
       return null;
     }
     const response = await fetch(
-      `http://194.48.198.64:8080/messages?group_id=${encodeURIComponent(group_id)}`,
+      `${API_URL}/messages?group_id=${encodeURIComponent(group_id)}`,
       {
         method: "GET",
         headers: {
@@ -97,21 +114,27 @@ export default class Messages {
       },
     );
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
   }
-  async send_group_msg(group_id, content) {
+  /**
+   * Sends a group message. `reply_to` is the id of the message being replied
+   * to, or omitted for a normal message; the server stores `NULL` for the
+   * `"string"` placeholder.
+   */
+  async send_group_msg(group_id, content, reply_to) {
     const data = {
       receiver: group_id,
       content: content,
+      reply_to: reply_to && reply_to !== "" ? reply_to : NO_REPLY,
     };
     const token = await AsyncStorage.getItem("access_token");
     if (!token) {
       console.log("NO ACCESS TOKEN");
       return null;
     }
-    const response = await fetch("http://194.48.198.64:8080/messages", {
+    const response = await fetch(`${API_URL}/messages`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -120,8 +143,38 @@ export default class Messages {
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw await apiErrorFromResponse(response);
     }
     return await response.json();
+  }
+  /**
+   * Asks the server to mark a conversation as read.
+   *
+   * `POST /messages/seen` expects both a username and a group_id field; the
+   * unused one is sent as the server's "string" placeholder.
+   */
+  async set_seen({ message_id, username = "", group_id = "" }) {
+    const data = {
+      message_id,
+      username: username !== "" ? username : NO_REPLY,
+      group_id: group_id !== "" ? group_id : NO_REPLY,
+    };
+    const token = await AsyncStorage.getItem("access_token");
+    if (!token) {
+      console.log("NO ACCESS TOKEN");
+      return null;
+    }
+    const response = await fetch(`${API_URL}/messages/seen`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+      throw await apiErrorFromResponse(response);
+    }
+    return true;
   }
 }

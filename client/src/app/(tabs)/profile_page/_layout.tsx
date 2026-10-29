@@ -9,6 +9,7 @@ export default function ProfileLayout() {
       }}
     >
       <Stack.Screen name="profile" />
+      <Stack.Screen name="settings" />
     </Stack>
   );
 }

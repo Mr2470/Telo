@@ -1,24 +1,37 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  API_URL,
+  apiErrorFromResponse,
+  getAccessToken,
+} from "../../src/utils/api";
+
+/**
+ * `GET /contacts/search/{query}` searches usernames by prefix and groups by
+ * exact group id. Both kinds come back as raw rows, so callers classify them
+ * before rendering.
+ */
 export default class Search {
   async search_by_key(keys) {
-    const token = await AsyncStorage.getItem("access_token");
+    const token = await getAccessToken();
 
     if (!token) {
-      console.log("NO ACCESS TOKEN IN SEARCH PAGE");
       return null;
     }
+
     const response = await fetch(
-      `http://194.48.198.64:8080/contacts/search/${encodeURIComponent(keys)}`,
+      `${API_URL}/contacts/search/${encodeURIComponent(keys)}`,
       {
         method: "GET",
         headers: {
-          "Content-Type": "application/json",
+          Accept: "application/json",
           Authorization: `Bearer ${token}`,
         },
       },
     );
-    const result = await response.json();
-    // console.log(`result                 %{result}`);
-    return result;
+
+    if (!response.ok) {
+      throw await apiErrorFromResponse(response);
+    }
+
+    return await response.json();
   }
 }

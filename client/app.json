@@ -2,7 +2,7 @@
   "expo": {
     "name": "Telo",
     "slug": "telo",
-    "version": "1.0.1",
+    "version": "1.2",
     "orientation": "portrait",
     "icon": "./assets/images/logo3.png",
     "scheme": "telo",
@@ -15,6 +15,7 @@
 
     "android": {
       "package": "com.mr2470.myapp",
+      "versionCode": 13,
       "predictiveBackGestureEnabled": false
     },
 
