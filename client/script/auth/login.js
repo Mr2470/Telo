@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
+import { Alert } from "react-native";
 export default class LoginVerification {
   constructor(username, password) {
     this.username = username;
@@ -22,10 +23,11 @@ export default class LoginVerification {
         await AsyncStorage.setItem("logedIn", "1");
         router.replace("/main_page/main");
       } else {
-        console.log("NOT AUTHORIZED:", response.status);
+        const result = JSON.parse(text);
+        Alert.alert("Login failed", result.detail || "Check your username and password.");
       }
     } catch (error) {
-      console.log("LOGIN ERROR:", error);
+      Alert.alert("Login failed", error instanceof Error ? error.message : "Could not connect to Telo.");
     }
   }
   // async get_profile_photo(){

@@ -267,7 +267,9 @@ export default function Profile() {
 
     try {
       const cleanedUsername = newUsername.trim().toLowerCase();
-
+      const token = await AsyncStorage.getItem("access_token");
+      const response = await fetch(`${API_URL}/users/change-username`, {method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({new_username:cleanedUsername})});
+      if (!response.ok) throw new Error("Username update failed");
       await AsyncStorage.setItem("username", cleanedUsername);
 
       setUsername(cleanedUsername);
@@ -288,6 +290,9 @@ export default function Profile() {
     setSaving(true);
 
     try {
+      const token = await AsyncStorage.getItem("access_token");
+      const response = await fetch(`${API_URL}/users/biography/${encodeURIComponent(newBio.trim())}`, {method:"POST",headers:{Authorization:`Bearer ${token}`}});
+      if (!response.ok) throw new Error("Bio update failed");
       setBio(newBio.trim());
       setBioModal(false);
     } catch (error) {

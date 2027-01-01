@@ -47,12 +47,12 @@ export default function LoginScreen() {
               placeholder="Password"
               value={password}
               onChangeText={setPassword}
-              // secureTextEntry
+              secureTextEntry
             />
           </View>
         </View>
 
-        <Pressable>
+        <Pressable onPress={() => router.push("/forgot-password")}>
           <Text style={styles.forgot}>Forgot Password?</Text>
         </Pressable>
         <View style={styles.glow}>

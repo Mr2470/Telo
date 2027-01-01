@@ -2,6 +2,7 @@ import ChatBox from "@/components/chatboxes";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Image,
   KeyboardAvoidingView,
@@ -21,6 +22,8 @@ const API_URL = "http://194.48.198.64:8080";
 export default function ChatPage() {
   const [search, setSearch] = useState("");
   const [messages, setMessages] = useState<any[]>([]);
+  const [typing, setTyping] = useState(false);
+  const socket = useRef<WebSocket | null>(null);
 
   const scrollViewRef = useRef<ScrollView>(null);
 
@@ -48,9 +51,22 @@ export default function ChatPage() {
 
     loadMessages();
 
-    const interval = setInterval(loadMessages, 250);
-
-    return () => clearInterval(interval);
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    AsyncStorage.getItem("access_token").then((token) => {
+      if (!token || !active) return;
+      const ws = new WebSocket(`${API_URL.replace("http", "ws")}/ws?token=${encodeURIComponent(token)}`);
+      socket.current = ws;
+      ws.onmessage = ({ data }) => {
+        const event = JSON.parse(data);
+        if (event.type === "message" && event.message.receiver === username) setMessages((old) => [...old, [0,event.message.id,event.message.content,null,null,event.message.sender,event.message.receiver]]);
+        if (event.type === "typing" && event.username === username) {
+          setTyping(event.typing); clearTimeout(timer);
+          if (event.typing) timer = setTimeout(() => setTyping(false), 2500);
+        }
+      };
+    });
+    return () => { active = false; socket.current?.close(); clearTimeout(timer); };
   }, [username]);
 
   useEffect(() => {
@@ -99,7 +115,7 @@ export default function ChatPage() {
               {username}
             </Text>
 
-            <Text style={styles.status}>Chat</Text>
+            <Text style={styles.status}>{typing ? "Typing…" : "Chat"}</Text>
           </View>
         </View>
 
@@ -124,7 +140,10 @@ export default function ChatPage() {
             placeholder="Write a message..."
             placeholderTextColor="#777785"
             value={search}
-            onChangeText={setSearch}
+            onChangeText={(text) => {
+              setSearch(text);
+              if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify({type:"typing",receiver:username,typing:!!text}));
+            }}
             multiline
           />
 
@@ -137,9 +156,7 @@ export default function ChatPage() {
               if (!search.trim()) return;
 
               try {
-                const messagesInstance = new Messages();
-
-                await messagesInstance.send_msg(username, search);
+                socket.current?.send(JSON.stringify({type:"message",receiver:username,content:search}));
                 await restoreUser(username);
 
                 setSearch("");

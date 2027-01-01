@@ -54,7 +54,7 @@ export default function Signup() {
             <TextInput
               style={styles.input}
               placeholder="Password"
-              // secureTextEntry
+              secureTextEntry
               onChangeText={setPassword}
             />
           </View>
@@ -66,7 +66,7 @@ export default function Signup() {
               onChangeText={set_con_password}
               style={styles.input}
               placeholder="Confirm password"
-              // secureTextEntry
+              secureTextEntry
             />
           </View>
         </View>

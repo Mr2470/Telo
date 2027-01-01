@@ -1,13 +1,16 @@
 import Usr from "@/components/usr";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Search from "../../../../script/main/search";
 
 type User = {
   id: string;
   username: string;
-  profile_photo: string;
+  profile_photo: string | null;
+  group?: boolean;
 };
 
 export default function SearchPage() {
@@ -31,11 +34,9 @@ export default function SearchPage() {
           return;
         }
 
-        const formattedUsers: User[] = result.map((user: any[]) => ({
-          id: user[0].toString(),
-          username: user[2],
-          profile_photo: user[8] && user[8] !== "NULL" ? user[8] : null,
-        }));
+        const formattedUsers: User[] = result.map((row: any[]) => row.length === 3
+          ? {id:row[0],username:row[1],profile_photo:row[2],group:false}
+          : {id:row[1],username:row[2],profile_photo:row[4] === "NULL" ? null : row[4],group:true});
 
         setUsers(formattedUsers);
       } catch (error) {
@@ -44,7 +45,8 @@ export default function SearchPage() {
       }
     };
 
-    loadUsers();
+    const timer = setTimeout(loadUsers, 300);
+    return () => clearTimeout(timer);
   }, [search]);
 
   return (
@@ -94,7 +96,11 @@ export default function SearchPage() {
       >
         {users.length > 0 ? (
           users.map((user) => (
-            <Usr
+            user.group ? <Pressable key={user.id} onPress={async () => {
+              const token = await AsyncStorage.getItem("access_token");
+              const response = await fetch("http://194.48.198.64:8080/groups/add-member", {method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({group_id:user.id})});
+              if (response.ok) router.push({pathname:"/main_page/grouppage",params:{group_id:user.id,name:user.username,profile_photo:user.profile_photo ?? ""}});
+            }}><Text style={{color:"white",padding:18}}>Join {user.username}</Text></Pressable> : <Usr
               key={user.id}
               profile_photo={user.profile_photo}
               name={user.username}

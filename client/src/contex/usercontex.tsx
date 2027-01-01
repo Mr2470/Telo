@@ -49,11 +49,11 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
           : [];
 
         const newUsers: User[] = contacts
-          .filter((user: any): user is any[] => Array.isArray(user))
-          .map((user: any[]) => ({
-            id: user[0],
-            username: user[1],
-            profile_photo: user[7] ?? "",
+          .filter((user: any) => user && typeof user === "object" && !Array.isArray(user))
+          .map((user: any) => ({
+            id: user.id,
+            username: user.username,
+            profile_photo: user.profile_photo ?? "",
           }))
           .filter(
             (user: User) =>
@@ -180,7 +180,7 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <UsersContext.Provider
-      value={{
+    value={{
         users,
         groups,
         removeUser,

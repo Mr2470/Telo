@@ -27,7 +27,7 @@ class VerifyForgetPasswordRequest(BaseModel):
 class SendMessageRequest(BaseModel):
     receiver: str
     content: str
-    reply_to: str
+    reply_to: str | None = None
 
 class changeUsernameRequest(BaseModel):
     new_username: str
@@ -36,8 +36,11 @@ class createGroupRequest(BaseModel):
     name: str
     description: str
 class addToGroupRequest(BaseModel):
-    role: str
     group_id: str
+    username: str | None = None
+
+class CreateAdminRequest(BaseModel):
+    username: str
 
 class removeFromGroupRequest(BaseModel):
     group_id: str

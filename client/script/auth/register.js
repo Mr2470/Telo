@@ -27,9 +27,9 @@ export default class RegisterUsr {
         },
         body: JSON.stringify(data),
       });
-      await AsyncStorage.setItem("userEmail", this.email);
       const result = await response.json();
-
+      if (!response.ok) throw new Error(result.detail || "Registration failed");
+      await AsyncStorage.setItem("userEmail", this.email);
       router.push("/verification");
     } catch (error) {
       Alert.alert("Registration failed", error.message);

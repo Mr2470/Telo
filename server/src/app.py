@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 import datetime
 from src import database
-from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest, changeUsernameRequest, createGroupRequest, addToGroupRequest, removeFromGroupRequest, setSeenRequest
+from src.models import SignupRequest, LoginRequest, UploadPostRequest, VerifyEmailRequest, SendMessageRequest, VerifyForgetPasswordRequest, changeUsernameRequest, createGroupRequest, addToGroupRequest, removeFromGroupRequest, setSeenRequest, CreateAdminRequest
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 import secrets
@@ -55,9 +55,29 @@ app.mount("/profile-photos", StaticFiles(directory="uploads/profile-photos"), na
 
 
 connected_users = {}
+database.ensure_schema()
+if os.getenv("SUPERADMIN_USERNAME"):
+    root_user = database.return_user_by_username(os.getenv("SUPERADMIN_USERNAME").lower().strip())
+    if root_user:
+        database.set_role(root_user[0], "superadmin")
+
+def user_role(user):
+    return database.get_role(user["user_id"])
+
+def require_superadmin(user):
+    if user_role(user) != "superadmin":
+        raise HTTPException(status_code=403, detail="Superadmin access required")
+
+def require_group_admin(group_id, user):
+    if user_role(user) == "superadmin":
+        return "owner"
+    membership = database.group_member(group_id, user["user_id"])
+    if not membership or membership[0] not in ("owner", "admin"):
+        raise HTTPException(status_code=403, detail="Group admin access required")
+    return membership[0]
 
 # ----- OVERALL FILE STRUCTURE -----
-# 1. setting up variables 
+# 1. setting up variables
 # 2. all user related endpoints
 # 3. all user verification endpoints
 # 4. all photo and profilephoto endpoints
@@ -67,7 +87,11 @@ connected_users = {}
 
 # ------- USERS --------
 @app.post("/signup")
-def signup(user: SignupRequest):
+def signup(user: SignupRequest, current_user: dict | None = Depends(lambda: None)):
+    if current_user is None and os.getenv("ALLOW_PUBLIC_SIGNUP", "false").lower() != "true":
+        raise HTTPException(status_code=403, detail="Account creation is restricted to the superadmin")
+    if current_user is not None:
+        require_superadmin(current_user)
     user.email = user.email.lower().strip()
     user.username=user.username.lower().strip()
 
@@ -119,7 +143,7 @@ def login(user: LoginRequest):
     db_user = database.return_user_by_username(user.username)
     print(db_user)
 
-    if not db_user: 
+    if not db_user:
         # if there is no user by username in db
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
@@ -134,7 +158,8 @@ def login(user: LoginRequest):
 
     token_data = {
         "user_id": db_user[0], # [0] is id
-        "username": db_user[1] # [1] is username
+        "username": db_user[1], # [1] is username
+        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=int(ACCESS_TOKEN_EXPIRE_MINUTES or 60)),
     }
 
     token = jwt.encode(
@@ -169,18 +194,39 @@ def get_current_user(
 
         if user_id is None or username is None:
             raise HTTPException(status_code=401, detail="Invalid token")
-        
+        user = database.return_user_by_id(user_id)
+        if not user:
+            raise HTTPException(status_code=401, detail="Account no longer exists")
+
 
         return {
             "user_id": user_id,
-            "username": username
+            "username": user[1]
         }
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
 
+@app.post("/admin/accounts")
+def admin_create_account(user: SignupRequest, current_user: dict = Depends(get_current_user)):
+    require_superadmin(current_user)
+    return signup(user, current_user)
+
+@app.delete("/admin/accounts/{user_id}")
+def admin_delete_account(user_id: str, current_user: dict = Depends(get_current_user)):
+    require_superadmin(current_user)
+    database.delete_user_by_id(user_id)
+    return {"message": "Account deleted"}
+
+@app.post("/admin/accounts/{user_id}/verify")
+def admin_verify_account(user_id: str, current_user: dict = Depends(get_current_user)):
+    require_superadmin(current_user)
+    database.verify_user_by_id(user_id)
+    return {"message": "Account verified"}
+
 
 @app.get("/users")
-def get_all_users():
+def get_all_users(current_user: dict = Depends(get_current_user)):
+    require_superadmin(current_user)
     return database.get_all_users()
 
 @app.get("/contacts")
@@ -197,7 +243,7 @@ def get_all_my_contacts(
 
         if sender != username and sender not in contact_names:
             contact_names.append(sender)
-        # add is_receiver_group 
+        # add is_receiver_group
         if receiver != username and receiver not in contact_names:
             contact_names.append(receiver)
     contacts = []
@@ -205,16 +251,18 @@ def get_all_my_contacts(
         # here make a dict and return user information there
         # like:
         # id, type(user, group), username(or groupname), profile_url
-        contacts.append(database.return_user_by_username(contact_name))
-    
+        contact = database.return_user_by_username(contact_name)
+        if contact:
+            contacts.append({"id": contact[0], "username": contact[1], "profile_photo": contact[7]})
+
     return contacts
-    
+
 @app.get("/contacts/groups")
 def get_all_my_groups(
     current_user: dict = Depends(get_current_user)
 ):
     groups = database.return_users_groups(current_user["user_id"])
-    
+
     return groups
 
 # search in users for username and in groups for group_id
@@ -228,17 +276,14 @@ def search_in_contacts(
     if not query:
         return []
 
-    users = get_all_users()
-    groups = get_all_groups()
+    users = database.get_public_users(query)
+    groups = database.search_groups(query)
 
     searched_users = []
 
     for user in users:
-        username = user[2]
+        searched_users.append(user)
 
-        if username.lower().startswith(query):
-            searched_users.append(user)
-    
     for group in groups:
         group_id = group[1]
 
@@ -247,9 +292,9 @@ def search_in_contacts(
 
     return searched_users
 
-@app.delete("/users/{rowid}")
-def delete_user_by_rowid(rowid: int):
-    database.delete_user_by_rowid(rowid)
+@app.delete("/users/me")
+def delete_my_account(current_user: dict = Depends(get_current_user)):
+    database.delete_user_by_id(current_user["user_id"])
 
 @app.post('/users/change-username')
 def change_username(
@@ -266,7 +311,7 @@ def change_username(
     database.change_username(username, new_username)
 
     return {"message": "username changed successfully"}
-    
+
 
 
 @app.get("/me")
@@ -282,7 +327,7 @@ from jose import jwt
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
 
-    auth = websocket.headers.get("Authorization")
+    auth = websocket.headers.get("Authorization") or f"Bearer {websocket.query_params.get('token', '')}"
 
     if not auth:
         await websocket.close(code=1008)
@@ -294,8 +339,12 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.close(code=1008)
         return
 
-    # Validate token here
-    current_user = get_current_user(token)
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        current_user = {"user_id": payload["user_id"], "username": payload["username"]}
+    except (JWTError, KeyError):
+        await websocket.close(code=1008)
+        return
 
     if not current_user:
         await websocket.close(code=1008)
@@ -309,10 +358,40 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         while True:
             data = await websocket.receive_json()
-            print(data)
+            if data.get("type") == "message":
+                target = data.get("receiver")
+                if data.get("group"):
+                    if not database.group_member(target, current_user["user_id"]):
+                        await websocket.send_json({"type":"error","message":"Not a group member"}); continue
+                else:
+                    if not database.return_user_by_username(target):
+                        await websocket.send_json({"type":"error","message":"Recipient not found"}); continue
+                msg = {"id":str(uuid.uuid4()),"content":str(data.get("content", ""))[:4000],"file_url":None,"file_type":None,"sender":username,"receiver":target,"is_receiver_group":int(bool(data.get("group"))),"created_at":datetime.datetime.now().isoformat(),"seen_at":None,"reply_to":data.get("reply_to")}
+                database.send_message(msg)
+                event = {"type":"message","message":msg}
+                if data.get("group"):
+                    for member in database.return_groups_members_group_id(target):
+                        socket = connected_users.get(member[3])
+                        if socket and member[3] != username:
+                            await socket.send_json(event)
+                elif connected_users.get(target):
+                    await connected_users[target].send_json(event)
+                await websocket.send_json(event)
+            elif data.get("type") == "typing":
+                target = data.get("receiver")
+                if data.get("group") and not database.group_member(target, current_user["user_id"]):
+                    continue
+                if not data.get("group") and not database.return_user_by_username(target):
+                    continue
+                recipients = [m[3] for m in database.return_groups_members_group_id(target)] if data.get("group") else [target]
+                for recipient in recipients:
+                    socket = connected_users.get(recipient)
+                    if socket and recipient != username:
+                        await socket.send_json({"type":"typing","username":username,"typing":bool(data.get("typing"))})
 
     except WebSocketDisconnect:
-        connected_users.pop(username, None)
+        if connected_users.get(username) is websocket:
+            connected_users.pop(username, None)
 
 # -------------------------
 # ------- BIOGRAPHY -------
@@ -337,29 +416,35 @@ def add_user_to_group(
     request: addToGroupRequest,
     current_user: dict = Depends(get_current_user)
 ):
-    # Check if group exists
-    does_group_exist = False
-    for group in database.return_all_groups():
-        if group[1] == request.group_id: # [1] is group_id 
-            does_group_exist = True
-    if not does_group_exist:
-        raise HTTPException(status_code=400, detail="Group doesn't exist")
+    if not database.return_group_group_id(request.group_id):
+        raise HTTPException(status_code=404, detail="Group not found")
+    if request.username:
+        if require_group_admin(request.group_id, current_user) != "owner":
+            raise HTTPException(status_code=403, detail="Only the owner can promote group admins")
+        target = database.return_user_by_username(request.username.lower().strip())
+        if not target:
+            raise HTTPException(status_code=404, detail="User not found")
+        if not database.group_member(request.group_id, target[0]):
+            raise HTTPException(status_code=400, detail="User must join the group first")
+        database.set_group_role(request.group_id, target[0], "admin")
+        return {"message":"Group admin added"}
+    if not database.group_member(request.group_id, current_user["user_id"]):
+        database.add_group_member(request.group_id, current_user["user_id"], current_user["username"], "member")
+    return {"message":"Joined group"}
 
-    # Check if user already exists
-    for member in database.return_groups_members_group_id(request.group_id):
-        if member[2] == current_user["user_id"]: # [2] is user_id
-            raise HTTPException(status_code=400, detail="User already exists in group")
+@app.delete("/groups/{group_id}/members/{user_id}")
+def remove_group_member(group_id: str, user_id: str, current_user: dict = Depends(get_current_user)):
+    require_group_admin(group_id, current_user)
+    database.remove_group_member(group_id, user_id)
+    return {"message":"Member removed"}
 
-
-    now = datetime.datetime.now()
-    member = {
-        "group_id": request.group_id,
-        "user_id": current_user["user_id"],
-        "username": current_user["username"],
-        "role": request.role,
-        "joined_at": now.isoformat()
-    }
-    database.add_user_to_group(member)
+@app.get("/groups/{group_id}/members")
+def get_group_members(group_id: str, current_user: dict = Depends(get_current_user)):
+    if user_role(current_user) != "superadmin":
+        database_member = database.group_member(group_id, current_user["user_id"])
+        if not database_member:
+            raise HTTPException(status_code=403, detail="Not a group member")
+    return [{"user_id":m[2],"username":m[3],"role":m[4]} for m in database.return_groups_members_group_id(group_id)]
 
 @app.post("/groups")
 def create_group(
@@ -380,31 +465,26 @@ def create_group(
     database.create_group(group)
 
 
-    add_to_group_request = addToGroupRequest(role="owner", group_id=group_id)
-    add_user_to_group(add_to_group_request, current_user)
+    database.add_group_member(group_id, current_user["user_id"], current_user["username"], "owner")
 
 
     return {"message": "group creted successfully", "group": group}
 
 @app.get("/groups")
-def get_all_groups():
+def get_all_groups(current_user: dict = Depends(get_current_user)):
+    require_superadmin(current_user)
     return database.return_all_groups()
 
 @app.get("/groups/members")
-def get_all_group_members():
+def get_all_group_members(current_user: dict = Depends(get_current_user)):
+    require_superadmin(current_user)
     return database.return_all_group_members()
 
-@app.delete("/groups/members")
-def remove_user_from_group_rowid(remove: removeFromGroupRequest):
-    database.remove_user_from_group_rowid(remove.group_id, remove.rowid)
-
-@app.delete("/groups/{rowid}")
-def delete_group_rowid(rowid: int):
-    group_members = database.return_groups_members_rowid(rowid)
-    for member in group_members: # remove users from group
-        database.remove_user_from_group_rowid(member[1], member[0])
-
-    database.delete_group_rowid(rowid)
+@app.delete("/groups/{group_id}")
+def delete_group(group_id: str, current_user: dict = Depends(get_current_user)):
+    require_group_admin(group_id, current_user)
+    database.delete_group_by_id(group_id)
+    return {"message":"Group deleted"}
 
 
 
@@ -418,9 +498,9 @@ def verify_email(data: VerifyEmailRequest):
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    
-    if user[4] == 1: # [4] is is_user_verified
-        raise HTTPException(status_code=400, detail="email already verified")
+
+    if user[4] == 1:
+        raise HTTPException(status_code=400, detail="Email already verified")
 
     if user[6] != data.code: # [6] is verifictaion_code
         raise HTTPException(status_code=400, detail="Invalid verification code")
@@ -433,7 +513,7 @@ def verify_email(data: VerifyEmailRequest):
     database.verify_user_by_email(data.email)
 
     return { "message": "Email verified successfully" }
-    
+
 @app.get("/forget-password")
 def send_forget_password_verification_code(email):
     email = email.lower().strip()
@@ -442,7 +522,7 @@ def send_forget_password_verification_code(email):
         # if return_user_by_email is Empty
         raise HTTPException(status_code=400, detail="Email doesn't exist")
 
-    
+
     now = datetime.datetime.now()
     verification_code = f"{secrets.randbelow(1_000_000):06d}"
     expires = now + datetime.timedelta(minutes=10)
@@ -462,9 +542,6 @@ def verify_forgotten_password_email(data: VerifyForgetPasswordRequest):
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    
-    if user[4] == 1: # [4] is is_user_verified
-        raise HTTPException(status_code=400, detail="email already verified")
 
     if user[6] != data.code: # [6] is verifictaion_code
         raise HTTPException(status_code=400, detail="Invalid verification code")
@@ -489,15 +566,18 @@ async def upload_profile_photo(
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user)
 ):
-    extention = Path(file.filename).suffix
+    content = await file.read(5 * 1024 * 1024 + 1)
+    if len(content) > 5 * 1024 * 1024 or not content.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"RIFF")):
+        raise HTTPException(status_code=400, detail="Upload a supported image under 5 MB")
+    extention = ".jpg" if content.startswith(b"\xff\xd8\xff") else ".png" if content.startswith(b"\x89PNG") else ".webp"
     filename = f"{uuid.uuid4()}{extention}"
 
     filepath = PROFILE_UPLOAD_DIR / filename
 
     with open(filepath, "wb") as buffer:
-        buffer.write(await file.read())
+        buffer.write(content)
 
-    url = f"/profile-photos/{filename}" 
+    url = f"/profile-photos/{filename}"
     database.update_profile_photo(current_user["username"], url)
 
     return {
@@ -506,20 +586,23 @@ async def upload_profile_photo(
     }
 
 @app.get("/profile-photos")
-def get_url_to_users_profile(username: str): 
+def get_url_to_users_profile(username: str):
     return database.get_url_to_users_profile(username.lower().strip())
 
 
 # THIS HAS TO BE USER SPECIFIC
-@app.post("/upload-image # (under development, doesn't work)")
-async def upload_image(file: UploadFile = File(...)):
-    extention = Path(file.filename).suffix
+@app.post("/upload-image")
+async def upload_image(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    content = await file.read(5 * 1024 * 1024 + 1)
+    if len(content) > 5 * 1024 * 1024 or not content.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"RIFF")):
+        raise HTTPException(status_code=400, detail="Upload a supported image under 5 MB")
+    extention = ".jpg" if content.startswith(b"\xff\xd8\xff") else ".png" if content.startswith(b"\x89PNG") else ".webp"
     filename = f"{uuid.uuid4()}{extention}"
 
     filepath = IMAGE_UPLOAD_DIR / filename
 
     with open(filepath, "wb") as buffer:
-        buffer.write(await file.read())
+        buffer.write(content)
 
     return {
         "filename": filename,
@@ -543,12 +626,14 @@ def send_message(
 
     if not is_receiver_group and not user_found:
         raise HTTPException(status_code=404, detail="Receiver not found")
-    
+    if is_receiver_group and not database.group_member(message.receiver, current_user["user_id"]):
+        raise HTTPException(status_code=403, detail="Not a group member")
+
     reply_to = None
     if message.reply_to != "string":
         reply_to = message.reply_to
 
-    
+
 
     message = {
         "id": str(uuid.uuid4()),
@@ -585,24 +670,20 @@ def get_all_my_messages_with_user_or_group(
         for m in messages:
             if m[5] == username or m[6] == username:
                 message_with_user.append(m)
-    
+
         return message_with_user
 
     if group_id:
-        groups = database.return_users_groups(current_user["user_id"])
-        group_messages = []
-        for group in groups:
-            messages = database.return_all_messages_for(group[1])
-            group_messages.extend(messages)
-    
-        return messages
+        if not database.group_member(group_id, current_user["user_id"]):
+            raise HTTPException(status_code=403, detail="Not a group member")
+        return database.return_group_messages(group_id)
 
 
     raise HTTPException(status_code=400, detail="username or group_id required")
 
 @app.post("/messages/seen")
 def set_seen(
-    set_seen_req: setSeenRequest, 
+    set_seen_req: setSeenRequest,
     current_user: dict = Depends(get_current_user)
 ):
     message_id = set_seen_req.message_id
@@ -623,12 +704,12 @@ def set_seen(
     else:
         raise HTTPException(status_code=400, detail="username or group_id not set correctly")
 
-    print(chat_messages) 
+    print(chat_messages)
     for message in chat_messages:
         if not message[9]: # if set_seen is not set
             database.set_seen(message[1], now.isoformat())
 
-        
+
         if message[1] == message_id: # run until we reach the last message
             return
 
@@ -636,6 +717,19 @@ def set_seen(
 def get_all_my_messages(current_user: dict = Depends(get_current_user)):
     return database.return_all_messages_for(current_user["username"])
 @app.delete("/messages")
-def delete_message_by_rowid(rowid: int):
+def delete_message_by_rowid(rowid: int, current_user: dict = Depends(get_current_user)):
+    if user_role(current_user) != "superadmin":
+        raise HTTPException(status_code=403, detail="Superadmin access required")
     database.delete_message_by_rowid(rowid)
+
+@app.delete("/admin/messages")
+def delete_all_messages(current_user: dict = Depends(get_current_user)):
+    require_superadmin(current_user)
+    database.delete_all_messages()
+    return {"message":"All messages deleted"}
+
+@app.get("/me")
+def current_user_profile(current_user: dict = Depends(get_current_user)):
+    user = database.return_user_by_username(current_user["username"])
+    return {"id":user[0],"username":user[1],"email":user[2],"is_verified":bool(user[4]),"profile_photo_url":user[7],"biography":user[9],"role":user[10]}
 
