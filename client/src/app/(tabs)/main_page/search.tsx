@@ -150,7 +150,7 @@ export default function SearchPage() {
         const nextGroups: Group[] = [];
 
         for (const row of result) {
-          if (Array.isArray(row) && row.length >= 10) {
+          if (Array.isArray(row) && row.length === 3) {
             const profile = mapUserRecord(row);
 
             if (profile) {
