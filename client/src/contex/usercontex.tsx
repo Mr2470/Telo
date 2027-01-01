@@ -6,16 +6,21 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import Groups from "../../script/main/groups";
 import Messages from "../../script/main/messages";
+import { API_URL, getAccessToken } from "@/utils/api";
 
 type User = {
   id: string;
   username: string;
   profile_photo: string;
 };
+
+export type RealtimeEvent = { type: string; [key: string]: unknown };
+type RealtimeListener = (event: RealtimeEvent) => void;
 
 type UsersContextType = {
   users: User[];
@@ -25,6 +30,9 @@ type UsersContextType = {
   removeUser: (id: string) => void;
   restoreUser: (username: string) => Promise<void>;
   refreshGroups: () => Promise<void>;
+  onlineUsers: string[];
+  sendRealtime: (event: Record<string, unknown>) => boolean;
+  subscribeRealtime: (listener: RealtimeListener) => () => void;
 };
 
 const UsersContext = createContext<UsersContextType | null>(null);
@@ -56,6 +64,9 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupsLoading, setGroupsLoading] = useState(true);
   const [groupsError, setGroupsError] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
+  const socketRef = useRef<WebSocket | null>(null);
+  const realtimeListenersRef = useRef(new Set<RealtimeListener>());
 
   const loadUsers = useCallback(async () => {
     try {
@@ -140,6 +151,84 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadUsers, refreshGroups]);
 
+  useEffect(() => {
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout>;
+    let retryDelay = 1000;
+    let token: string | null = null;
+
+    const emit = (event: RealtimeEvent) => {
+      realtimeListenersRef.current.forEach((listener) => listener(event));
+    };
+
+    const connect = () => {
+      if (!active || !token) return;
+      const socket = new WebSocket(`${API_URL.replace("http", "ws")}/ws?token=${encodeURIComponent(token)}`);
+      socketRef.current = socket;
+      socket.onopen = () => {
+        retryDelay = 1000;
+        emit({ type: "socket_open" });
+      };
+      socket.onmessage = ({ data }) => {
+        let event: RealtimeEvent;
+        try {
+          event = JSON.parse(data) as RealtimeEvent;
+        } catch {
+          return;
+        }
+        if (event.type === "presence_snapshot" && Array.isArray(event.users)) {
+          setOnlineUsers(event.users.filter((username): username is string => typeof username === "string"));
+        } else if (event.type === "presence" && typeof event.username === "string") {
+          const username = event.username;
+          setOnlineUsers((users) => event.online === true
+            ? users.includes(username) ? users : [...users, username]
+            : users.filter((onlineUsername) => onlineUsername !== username));
+        }
+        emit(event);
+      };
+      socket.onclose = (event) => {
+        if (socketRef.current === socket) socketRef.current = null;
+        if (!active) return;
+        setOnlineUsers([]);
+        if (event.code === 1008) return;
+        retryTimer = setTimeout(connect, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 10000);
+      };
+      socket.onerror = () => socket.close();
+    };
+
+    getAccessToken().then((accessToken) => {
+      if (!active || !accessToken) return;
+      token = accessToken;
+      connect();
+    });
+
+    return () => {
+      active = false;
+      clearTimeout(retryTimer);
+      socketRef.current?.close();
+      socketRef.current = null;
+    };
+  }, []);
+
+  const sendRealtime = useCallback((event: Record<string, unknown>) => {
+    const socket = socketRef.current;
+    if (socket?.readyState !== WebSocket.OPEN) return false;
+    try {
+      socket.send(JSON.stringify(event));
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const subscribeRealtime = useCallback((listener: RealtimeListener) => {
+    realtimeListenersRef.current.add(listener);
+    return () => {
+      realtimeListenersRef.current.delete(listener);
+    };
+  }, []);
+
   const removeUser = useCallback(async (id: string) => {
     const user = users.find((user) => user.id === id);
 
@@ -203,6 +292,9 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
       removeUser,
       restoreUser,
       refreshGroups,
+      onlineUsers,
+      sendRealtime,
+      subscribeRealtime,
     }),
     [
       users,
@@ -212,6 +304,9 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
       removeUser,
       restoreUser,
       refreshGroups,
+      onlineUsers,
+      sendRealtime,
+      subscribeRealtime,
     ],
   );
 

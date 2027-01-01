@@ -94,7 +94,45 @@ async def broadcast_message(message: dict):
             try:
                 await socket.send_json(event)
             except (RuntimeError, WebSocketDisconnect):
-                connected_users.pop(username, None)
+                if connected_users.get(username) is socket:
+                    connected_users.pop(username, None)
+
+
+async def broadcast_presence(username: str, online: bool):
+    event = {"type": "presence", "username": username, "online": online}
+    for connected_username, socket in list(connected_users.items()):
+        if connected_username == username:
+            continue
+        try:
+            await socket.send_json(event)
+        except (RuntimeError, WebSocketDisconnect):
+            if connected_users.get(connected_username) is socket:
+                connected_users.pop(connected_username, None)
+
+
+async def broadcast_message_deleted(message):
+    group = bool(message[7])
+    receiver = message[6]
+    recipients = (
+        [member[3] for member in database.return_groups_members_group_id(receiver)]
+        if group
+        else [receiver]
+    )
+    event = {
+        "type": "message_deleted",
+        "id": message[1],
+        "sender": message[5],
+        "receiver": receiver,
+        "is_receiver_group": group,
+    }
+    for username in set(recipients + [message[5]]):
+        socket = connected_users.get(username)
+        if socket:
+            try:
+                await socket.send_json(event)
+            except (RuntimeError, WebSocketDisconnect):
+                if connected_users.get(username) is socket:
+                    connected_users.pop(username, None)
 
 
 def safe_attachment_name(name: str) -> str:
@@ -402,7 +440,10 @@ async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
 
     username = current_user["username"]
+    online_users = [name for name in connected_users if name != username]
     connected_users[username] = websocket
+    await websocket.send_json({"type": "presence_snapshot", "users": online_users})
+    await broadcast_presence(username, True)
 
     try:
         while True:
@@ -428,11 +469,22 @@ async def websocket_endpoint(websocket: WebSocket):
                 for recipient in recipients:
                     socket = connected_users.get(recipient)
                     if socket and recipient != username:
-                        await socket.send_json({"type":"typing","username":username,"typing":bool(data.get("typing"))})
+                        try:
+                            await socket.send_json({
+                                "type": "typing",
+                                "username": username,
+                                "typing": bool(data.get("typing")),
+                                "receiver": target,
+                                "group": bool(data.get("group")),
+                            })
+                        except (RuntimeError, WebSocketDisconnect):
+                            if connected_users.get(recipient) is socket:
+                                connected_users.pop(recipient, None)
 
     except WebSocketDisconnect:
         if connected_users.get(username) is websocket:
             connected_users.pop(username, None)
+            await broadcast_presence(username, False)
 
 # -------------------------
 # ------- BIOGRAPHY -------
@@ -754,7 +806,7 @@ def download_attachment(
     )
 
 @app.post("/messages")
-def send_message(
+async def send_message(
     message: SendMessageRequest,
     current_user: dict = Depends(get_current_user)
 ):
@@ -790,6 +842,7 @@ def send_message(
     }
 
     database.send_message(message)
+    await broadcast_message(message)
 
     return {"message": "Message sent successfully"}
 
@@ -821,6 +874,22 @@ def get_all_my_messages_with_user_or_group(
 
 
     raise HTTPException(status_code=400, detail="username or group_id required")
+
+
+@app.delete("/messages/{message_id}")
+async def delete_chat_message(
+    message_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    message = database.return_message_by_id(message_id)
+    if not message:
+        raise HTTPException(status_code=404, detail="Message not found")
+    if user_role(current_user) != "superadmin" and message[5] != current_user["username"]:
+        raise HTTPException(status_code=403, detail="Only the sender or superadmin can delete this message")
+
+    remove_attachment_file(database.delete_message_by_rowid(message[0]))
+    await broadcast_message_deleted(message)
+    return {"message": "Message deleted"}
 
 @app.post("/messages/seen")
 def set_seen(

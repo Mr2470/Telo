@@ -39,7 +39,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getStoredUsername } from "../../../../script/auth/session";
 import Messages from "../../../../script/main/messages";
-import { API_URL, getAccessToken } from "@/utils/api";
 
 /** Distance from the bottom (in px) that still counts as "following along". */
 const NEAR_BOTTOM_THRESHOLD = 90;
@@ -67,7 +66,6 @@ export default function ChatPage() {
   const didLoadRef = useRef(false);
   const seenRequestRef = useRef<string | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const socketRef = useRef<WebSocket | null>(null);
 
   const { username, profile_photo } = useLocalSearchParams<{
     username: string;
@@ -76,7 +74,7 @@ export default function ChatPage() {
 
   const chatUsername = typeof username === "string" ? username : "";
 
-  const { restoreUser } = useUsers();
+  const { restoreUser, onlineUsers, sendRealtime, subscribeRealtime } = useUsers();
   const { settings } = useSettings();
 
   const settingsRef = useRef(settings);
@@ -118,6 +116,7 @@ export default function ChatPage() {
       setLoading(true);
       setLoadError(null);
       setSendError(null);
+      setTyping(false);
       setReplyTarget(null);
       setMenuTarget(null);
     });
@@ -226,40 +225,42 @@ export default function ChatPage() {
     [chatUsername, loadMessages],
   );
 
-  // Load history once, then receive new messages and typing updates live.
+  // The app-level socket resyncs history after reconnects.
   useFocusEffect(
     useCallback(() => {
       let active = true;
       let typingTimer: ReturnType<typeof setTimeout>;
       loadMessages().then((next) => { if (active) void markConversationSeen(next); });
-      getAccessToken().then((token) => {
-        if (!token || !active) return;
-        const socket = new WebSocket(`${API_URL.replace("http", "ws")}/ws?token=${encodeURIComponent(token)}`);
-        socketRef.current = socket;
-        socket.onmessage = ({data}) => {
-          const event = JSON.parse(data);
-          if (
-            event.type === "message" &&
-            (event.message.receiver === chatUsername || event.message.sender === chatUsername)
-          ) {
-            const msg = event.message;
+      const unsubscribe = subscribeRealtime((event) => {
+        if (event.type === "socket_open") {
+          void loadMessages().then((next) => markConversationSeen(next));
+        }
+        if (event.type === "message_deleted" && (event.receiver === chatUsername || event.sender === chatUsername)) {
+          setMessages((items) => items.filter((item) => item.id !== event.id));
+          setReplyTarget((target) => target?.id === event.id ? null : target);
+          setMenuTarget((target) => target?.id === event.id ? null : target);
+        }
+        if (event.type === "message" && event.message && typeof event.message === "object") {
+          const msg = event.message as Record<string, unknown>;
+          if (msg.receiver === chatUsername || msg.sender === chatUsername) {
             const nextMessage = mapRealtimeMessage(msg);
             if (nextMessage) {
               setMessages((items) => items.some((item) => item.id === nextMessage.id) ? items : [...items, nextMessage]);
             }
           }
-          if (event.type === "typing" && event.username === chatUsername) {
-            setTyping(event.typing); clearTimeout(typingTimer);
-            if (event.typing) typingTimer = setTimeout(() => setTyping(false), 2500);
-          }
-        };
+        }
+        if (event.type === "typing" && event.receiver === chatUsername && !event.group && event.username === chatUsername) {
+          setTyping(Boolean(event.typing)); clearTimeout(typingTimer);
+          if (event.typing) typingTimer = setTimeout(() => setTyping(false), 2500);
+        }
       });
       return () => {
         active = false;
-        socketRef.current?.close();
+        unsubscribe();
         clearTimeout(typingTimer);
+        setTyping(false);
       };
-    }, [loadMessages, markConversationSeen]),
+    }, [loadMessages, markConversationSeen, subscribeRealtime]),
   );
 
   // Jump to the newest message on first load, and afterwards only when the
@@ -323,6 +324,17 @@ export default function ChatPage() {
     highlightTimerRef.current = setTimeout(() => setHighlightedId(null), 1800);
   }, []);
 
+  const deleteMessage = async (message: ChatMessage) => {
+    try {
+      await new Messages().delete_message(message.id);
+      setMessages((items) => items.filter((item) => item.id !== message.id));
+      setReplyTarget((target) => target?.id === message.id ? null : target);
+    } catch (error) {
+      const detail = (error as { detail?: string | null })?.detail;
+      setSendError(detail || "Couldn't delete this message. Try again.");
+    }
+  };
+
   const canSend = draft.trim().length > 0 && !sending;
 
   const sendPickedAttachment = async (picker: typeof pickAndSendAttachment) => {
@@ -355,8 +367,10 @@ export default function ChatPage() {
     setSendError(null);
 
     try {
-      if (socketRef.current?.readyState !== WebSocket.OPEN) throw new Error("SOCKET_NOT_READY");
-      socketRef.current.send(JSON.stringify({type:"message",receiver:chatUsername,content:text,reply_to:replyTarget?.id}));
+      if (!sendRealtime({ type: "message", receiver: chatUsername, content: text, reply_to: replyTarget?.id })) {
+        const sent = await new Messages().send_msg(chatUsername, text, replyTarget?.id);
+        if (!sent) throw Object.assign(new Error("NOT_AUTHENTICATED"), { status: 401 });
+      }
 
       await restoreUser(chatUsername);
 
@@ -372,10 +386,12 @@ export default function ChatPage() {
       await loadMessages();
     } catch (error) {
       console.log("CHAT SEND ERROR:", error);
+      const status = (error as { status?: number })?.status;
+      const detail = (error as { detail?: string | null })?.detail;
       setSendError(
-        error instanceof Error && error.message === "NOT_AUTHENTICATED"
+        status === 401 || (error instanceof Error && error.message === "NOT_AUTHENTICATED")
           ? "You're signed out. Log in again to send messages."
-          : "Message not sent. Check your connection and try again.",
+          : detail || "Message not sent. Check your connection and try again.",
       );
     } finally {
       setSending(false);
@@ -467,7 +483,7 @@ export default function ChatPage() {
                 {chatUsername}
               </Text>
 
-            <Text style={styles.status}>{typing ? "Typing…" : "Chat"}</Text>
+              <Text style={styles.status}>{typing ? "Typing…" : onlineUsers.some((name) => name.toLowerCase() === chatUsername.toLowerCase()) ? "Online" : "Chat"}</Text>
             </View>
           </Pressable>
         </View>
@@ -669,7 +685,7 @@ export default function ChatPage() {
               value={draft}
               onChangeText={(text) => {
                 setDraft(text);
-                if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({type:"typing",receiver:chatUsername,typing:!!text}));
+                sendRealtime({ type: "typing", receiver: chatUsername, typing: !!text.trim() });
 
                 if (sendError) {
                   setSendError(null);
@@ -733,6 +749,16 @@ export default function ChatPage() {
               }
 
               setMenuTarget(null);
+            },
+          },
+          {
+            label: "Delete",
+            icon: "trash-outline",
+            destructive: true,
+            onPress: () => {
+              const target = menuTarget;
+              setMenuTarget(null);
+              if (target) void deleteMessage(target);
             },
           },
         ]}

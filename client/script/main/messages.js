@@ -147,6 +147,16 @@ export default class Messages {
     }
     return await response.json();
   }
+  async delete_message(message_id) {
+    const token = await AsyncStorage.getItem("access_token");
+    if (!token) throw new ApiError(401);
+    const response = await fetch(`${API_URL}/messages/${encodeURIComponent(message_id)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw await apiErrorFromResponse(response);
+    return await response.json();
+  }
   async send_attachment(receiver, is_group, asset) {
     const token = await AsyncStorage.getItem("access_token");
     if (!token) {

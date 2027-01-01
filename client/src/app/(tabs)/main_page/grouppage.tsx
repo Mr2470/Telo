@@ -40,13 +40,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getStoredUsername } from "../../../../script/auth/session";
 import Groups from "../../../../script/main/groups";
 import Messages from "../../../../script/main/messages";
-import { API_URL, getAccessToken } from "@/utils/api";
 
 const NEAR_BOTTOM_THRESHOLD = 90;
 
 export default function GroupChatPage() {
   const insets = useSafeAreaInsets();
-  const { groups, refreshGroups } = useUsers();
+  const { groups, refreshGroups, sendRealtime, subscribeRealtime } = useUsers();
   const { settings } = useSettings();
 
   const params = useLocalSearchParams<{
@@ -91,7 +90,6 @@ export default function GroupChatPage() {
   const fetchingRef = useRef(false);
   const didLoadRef = useRef(false);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const socketRef = useRef<WebSocket | null>(null);
 
   const settingsRef = useRef(settings);
 
@@ -128,6 +126,7 @@ export default function GroupChatPage() {
       setSendError(null);
       setReplyTarget(null);
       setMenuTarget(null);
+      setTypingUsers([]);
     });
   }, [groupId]);
 
@@ -194,31 +193,49 @@ export default function GroupChatPage() {
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
+      const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
       loadMessages();
       loadMembers();
-      getAccessToken().then((token) => {
-        if (!token || !active) return;
-        const socket = new WebSocket(`${API_URL.replace("http", "ws")}/ws?token=${encodeURIComponent(token)}`);
-        socketRef.current = socket;
-        socket.onmessage = ({data}) => {
-          const event = JSON.parse(data);
-          if (event.type === "message" && event.message.receiver === groupId) {
-            const msg = event.message;
+      const unsubscribe = subscribeRealtime((event) => {
+        if (event.type === "socket_open") void loadMessages();
+        if (event.type === "message_deleted" && event.receiver === groupId) {
+          setMessages((items) => items.filter((item) => item.id !== event.id));
+          setReplyTarget((target) => target?.id === event.id ? null : target);
+          setMenuTarget((target) => target?.id === event.id ? null : target);
+        }
+        if (event.type === "message" && event.message && typeof event.message === "object") {
+          const msg = event.message as Record<string, unknown>;
+          if (msg.receiver === groupId) {
             const nextMessage = mapRealtimeMessage(msg);
             if (nextMessage) {
               setMessages((items) => items.some((item) => item.id === nextMessage.id) ? items : [...items, nextMessage]);
             }
           }
-          if (event.type === "typing") setTypingUsers((items) => event.typing ? [...new Set([...items,event.username])] : items.filter((name) => name !== event.username));
-        };
+        }
+        if (event.type === "typing" && event.group === true && event.receiver === groupId && typeof event.username === "string") {
+          const username = event.username;
+          const oldTimer = typingTimers.get(username);
+          if (oldTimer) clearTimeout(oldTimer);
+          if (event.typing) {
+            setTypingUsers((items) => items.includes(username) ? items : [...items, username]);
+            typingTimers.set(username, setTimeout(() => {
+              setTypingUsers((items) => items.filter((name) => name !== username));
+              typingTimers.delete(username);
+            }, 2500));
+          } else {
+            typingTimers.delete(username);
+            setTypingUsers((items) => items.filter((name) => name !== username));
+          }
+        }
       });
 
       return () => {
-        active = false;
-        socketRef.current?.close();
+        typingTimers.forEach((timer) => clearTimeout(timer));
+        typingTimers.clear();
+        unsubscribe();
+        setTypingUsers([]);
       };
-    }, [loadMessages, loadMembers]),
+    }, [loadMessages, loadMembers, subscribeRealtime]),
   );
 
   // Jump to the newest message on first load, afterwards only when the user is
@@ -282,6 +299,17 @@ export default function GroupChatPage() {
     highlightTimerRef.current = setTimeout(() => setHighlightedId(null), 1800);
   }, []);
 
+  const deleteMessage = async (message: ChatMessage) => {
+    try {
+      await new Messages().delete_message(message.id);
+      setMessages((items) => items.filter((item) => item.id !== message.id));
+      setReplyTarget((target) => target?.id === message.id ? null : target);
+    } catch (error) {
+      const detail = (error as { detail?: string | null })?.detail;
+      setSendError(detail || "Couldn't delete this message. Try again.");
+    }
+  };
+
   const canSend = draft.trim().length > 0 && !sending;
 
   const sendPickedAttachment = async (picker: typeof pickAndSendAttachment) => {
@@ -317,8 +345,10 @@ export default function GroupChatPage() {
     setSendError(null);
 
     try {
-      if (socketRef.current?.readyState !== WebSocket.OPEN) throw Object.assign(new Error("SOCKET_NOT_READY"), {status:503});
-      socketRef.current.send(JSON.stringify({type:"message",receiver:groupId,group:true,content:text,reply_to:replyTarget?.id}));
+      if (!sendRealtime({ type: "message", receiver: groupId, group: true, content: text, reply_to: replyTarget?.id })) {
+        const sent = await new Messages().send_group_msg(groupId, text, replyTarget?.id);
+        if (!sent) throw Object.assign(new Error("NOT_AUTHENTICATED"), { status: 401 });
+      }
 
       // Draft and reply selection are only cleared once the server accepted
       // the message.
@@ -333,11 +363,13 @@ export default function GroupChatPage() {
       await refreshGroups();
     } catch (error) {
       console.log("GROUP SEND ERROR:", error);
+      const status = (error as { status?: number })?.status;
+      const detail = (error as { detail?: string | null })?.detail;
 
       setSendError(
-        (error as { status?: number })?.status === 401
+        status === 401 || (error instanceof Error && error.message === "NOT_AUTHENTICATED")
           ? "You're signed out. Log in again to send messages."
-          : "Message not sent. Check your connection and try again.",
+          : detail || "Message not sent. Check your connection and try again.",
       );
     } finally {
       setSending(false);
@@ -689,7 +721,7 @@ export default function GroupChatPage() {
               value={draft}
               onChangeText={(text) => {
                 setDraft(text);
-                if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify({type:"typing",receiver:groupId,group:true,typing:!!text}));
+                sendRealtime({ type: "typing", receiver: groupId, group: true, typing: !!text.trim() });
 
                 if (sendError) {
                   setSendError(null);
@@ -753,6 +785,16 @@ export default function GroupChatPage() {
               }
 
               setMenuTarget(null);
+            },
+          },
+          {
+            label: "Delete",
+            icon: "trash-outline",
+            destructive: true,
+            onPress: () => {
+              const target = menuTarget;
+              setMenuTarget(null);
+              if (target) void deleteMessage(target);
             },
           },
           ...(menuTarget && !isMine(menuTarget) && menuTarget.sender.trim()
