@@ -1,5 +1,4 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { File } from "expo-file-system";
 import { API_URL, apiErrorFromResponse } from "../../src/utils/api";
 
 /**
@@ -155,6 +154,45 @@ export default class Messages {
       return null;
     }
 
+    const url = `${API_URL}/messages/attachment`;
+    const localUri = !asset.file && !asset.uri.startsWith("blob:") && !asset.uri.startsWith("data:");
+
+    if (localUri) {
+      const form = new FormData();
+      form.append("receiver", receiver);
+      form.append("is_group", String(is_group));
+      form.append("file", {
+        uri: asset.uri,
+        name: asset.name,
+        type: asset.mimeType || "application/octet-stream",
+      });
+
+      return await new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        request.open("POST", url);
+        request.setRequestHeader("Authorization", `Bearer ${token}`);
+        request.onload = () => {
+          let body;
+          try {
+            body = JSON.parse(request.responseText);
+          } catch {
+            body = null;
+          }
+
+          if (request.status >= 200 && request.status < 300) {
+            resolve(body);
+          } else {
+            reject(Object.assign(new Error(`HTTP ${request.status}`), {
+              status: request.status,
+              detail: typeof body?.detail === "string" ? body.detail : null,
+            }));
+          }
+        };
+        request.onerror = () => reject(new Error("Couldn't reach Telo. Check your connection and try again."));
+        request.send(form);
+      });
+    }
+
     const form = new FormData();
     form.append("receiver", receiver);
     form.append("is_group", String(is_group));
@@ -163,11 +201,9 @@ export default class Messages {
     } else if (asset.uri.startsWith("blob:") || asset.uri.startsWith("data:")) {
       const blob = await fetch(asset.uri).then((response) => response.blob());
       form.append("file", blob, asset.name);
-    } else {
-      form.append("file", new File(asset.uri));
     }
 
-    const response = await fetch(`${API_URL}/messages/attachment`, {
+    const response = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: form,
