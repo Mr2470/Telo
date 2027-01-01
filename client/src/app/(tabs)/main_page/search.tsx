@@ -57,7 +57,7 @@ function joinError(error: unknown): string {
 
 export default function SearchPage() {
   const insets = useSafeAreaInsets();
-  const { groups: myGroups, refreshGroups } = useUsers();
+  const { refreshGroups } = useUsers();
 
   const [search, setSearch] = useState("");
   const [users, setUsers] = useState<User[]>([]);
@@ -250,14 +250,6 @@ export default function SearchPage() {
           if (stale) {
             setStaleMembership(stale);
             setRepairError(null);
-            return;
-          }
-
-          if (myGroups.length > 0) {
-            setJoinErrorText(
-              `This server allows one group per account. You're already in ${myGroups[0].name}; leave it before joining another group.`,
-            );
-
             return;
           }
         } catch (detectError) {
@@ -474,7 +466,7 @@ export default function SearchPage() {
       <ConfirmDialog
         visible={joinTarget !== null && staleMembership === null}
         title={`Join ${joinTarget?.name ?? "this group"}?`}
-        message="You'll be added to this group as a member. This server allows one group per account."
+        message="You'll be added to this group as a member."
         confirmLabel="Join group"
         busy={joinBusy}
         error={joinErrorText}

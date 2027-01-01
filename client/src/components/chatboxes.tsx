@@ -4,6 +4,7 @@ import {
   MessageTimestamp,
 } from "@/components/messagemeta";
 import ReplyQuote from "@/components/replyquote";
+import ChatAttachment from "@/components/chatattachment";
 import { formatMessageTime } from "@/utils/datetime";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useState } from "react";
@@ -17,8 +18,11 @@ export type ChatReplyQuote = {
 };
 
 type ChatBoxProps = {
+  id: string;
   sender: string;
   content: string;
+  fileUrl?: string | null;
+  fileType?: string | null;
   /** Backend `created_at` of the message. */
   createdAt?: string | null;
   /** Backend `seen_at`; only meaningful for outgoing messages. */
@@ -43,8 +47,11 @@ type ChatBoxProps = {
 };
 
 export default function ChatBox({
+  id,
   sender,
   content,
+  fileUrl,
+  fileType,
   createdAt,
   seenAt,
   reply,
@@ -121,14 +128,18 @@ export default function ChatBox({
           />
         ) : null}
 
-        <Text
-          style={[
-            styles.message,
-            isMine ? styles.myMessage : styles.otherMessage,
-          ]}
-        >
-          {content}
-        </Text>
+        {fileUrl ? (
+          <ChatAttachment id={id} fileUrl={fileUrl} fileType={fileType ?? null} filename={content || "attachment"} />
+        ) : (
+          <Text
+            style={[
+              styles.message,
+              isMine ? styles.myMessage : styles.otherMessage,
+            ]}
+          >
+            {content}
+          </Text>
+        )}
 
         <View style={[styles.metaRow, isMine ? styles.metaMine : styles.metaOther]}>
           <MessageTimestamp createdAt={createdAt} isMine={isMine} />

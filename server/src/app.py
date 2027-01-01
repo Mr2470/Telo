@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Depends, UploadFile, File, Form, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -50,6 +51,9 @@ IMAGE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 PROFILE_UPLOAD_DIR = Path("uploads/profile-photos")
 PROFILE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+MESSAGE_UPLOAD_DIR = Path("uploads/message-files")
+MESSAGE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
 app.mount("/images", StaticFiles(directory="uploads/images"), name="images")
 app.mount("/profile-photos", StaticFiles(directory="uploads/profile-photos"), name="profile-photos")
 
@@ -75,6 +79,47 @@ def require_group_admin(group_id, user):
     if not membership or membership[0] not in ("owner", "admin"):
         raise HTTPException(status_code=403, detail="Group admin access required")
     return membership[0]
+
+
+async def broadcast_message(message: dict):
+    event = {"type": "message", "message": message}
+    if message["is_receiver_group"]:
+        recipients = [member[3] for member in database.return_groups_members_group_id(message["receiver"])]
+    else:
+        recipients = [message["receiver"]]
+
+    for username in set(recipients + [message["sender"]]):
+        socket = connected_users.get(username)
+        if socket:
+            try:
+                await socket.send_json(event)
+            except (RuntimeError, WebSocketDisconnect):
+                connected_users.pop(username, None)
+
+
+def safe_attachment_name(name: str) -> str:
+    leaf = name.replace("\\", "/").split("/")[-1].strip()
+    safe = "".join(char for char in leaf if char.isprintable() and char not in '\"\\/:*?<>|')
+    return safe[:180] if safe not in {"", ".", ".."} else "attachment"
+
+
+def image_media_type(prefix: bytes) -> str | None:
+    if prefix.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if prefix.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if prefix.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if len(prefix) >= 12 and prefix[:4] == b"RIFF" and prefix[8:12] == b"WEBP":
+        return "image/webp"
+    if len(prefix) >= 12 and prefix[4:8] == b"ftyp" and prefix[8:12] in {b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"}:
+        return "image/heic"
+    return None
+
+
+def remove_attachment_file(message_id: str | None):
+    if message_id:
+        (MESSAGE_UPLOAD_DIR / Path(message_id).name).unlink(missing_ok=True)
 
 # ----- OVERALL FILE STRUCTURE -----
 # 1. setting up variables
@@ -372,15 +417,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         await websocket.send_json({"type":"error","message":"Recipient not found"}); continue
                 msg = {"id":str(uuid.uuid4()),"content":str(data.get("content", ""))[:4000],"file_url":None,"file_type":None,"sender":username,"receiver":target,"is_receiver_group":int(bool(data.get("group"))),"created_at":datetime.datetime.now().isoformat(),"seen_at":None,"reply_to":data.get("reply_to")}
                 database.send_message(msg)
-                event = {"type":"message","message":msg}
-                if data.get("group"):
-                    for member in database.return_groups_members_group_id(target):
-                        socket = connected_users.get(member[3])
-                        if socket and member[3] != username:
-                            await socket.send_json(event)
-                elif connected_users.get(target):
-                    await connected_users[target].send_json(event)
-                await websocket.send_json(event)
+                await broadcast_message(msg)
             elif data.get("type") == "typing":
                 target = data.get("receiver")
                 if data.get("group") and not database.group_member(target, current_user["user_id"]):
@@ -487,7 +524,8 @@ def get_all_group_members(current_user: dict = Depends(get_current_user)):
 @app.delete("/groups/{group_id}")
 def delete_group(group_id: str, current_user: dict = Depends(get_current_user)):
     require_group_admin(group_id, current_user)
-    database.delete_group_by_id(group_id)
+    for message_id in database.delete_group_by_id(group_id):
+        remove_attachment_file(message_id)
     return {"message":"Group deleted"}
 
 
@@ -616,6 +654,105 @@ async def upload_image(file: UploadFile = File(...), current_user: dict = Depend
 
 # ------- MESSAGES -------
 
+@app.post("/messages/attachment")
+async def send_attachment(
+    receiver: str = Form(...),
+    is_group: bool = Form(False),
+    file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user),
+):
+    if is_group:
+        if not database.group_member(receiver, current_user["user_id"]):
+            raise HTTPException(status_code=403, detail="Not a group member")
+    elif not database.return_user_by_username(receiver):
+        raise HTTPException(status_code=404, detail="Recipient not found")
+
+    name = safe_attachment_name(file.filename or "attachment")
+    message_id = str(uuid.uuid4())
+    stored_path = MESSAGE_UPLOAD_DIR / message_id
+    temporary_path = MESSAGE_UPLOAD_DIR / f".{message_id}.tmp"
+    total = 0
+    prefix = b""
+
+    try:
+        with temporary_path.open("xb") as output:
+            while chunk := await file.read(1024 * 1024):
+                total += len(chunk)
+                if total > 25 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="Files must be 25 MB or smaller")
+                if len(prefix) < 12:
+                    prefix += chunk[: 12 - len(prefix)]
+                output.write(chunk)
+
+        if total == 0:
+            raise HTTPException(status_code=400, detail="The selected file is empty")
+
+        if is_group and not database.group_member(receiver, current_user["user_id"]):
+            raise HTTPException(status_code=403, detail="Not a group member")
+
+        media_type = image_media_type(prefix) or "application/octet-stream"
+        os.replace(temporary_path, stored_path)
+        message = {
+            "id": message_id,
+            "content": name,
+            "file_url": f"/messages/attachment/{message_id}",
+            "file_type": media_type,
+            "sender": current_user["username"],
+            "receiver": receiver,
+            "is_receiver_group": int(is_group),
+            "created_at": datetime.datetime.now().isoformat(),
+            "seen_at": None,
+            "reply_to": None,
+        }
+
+        try:
+            database.send_message(message)
+        except Exception:
+            stored_path.unlink(missing_ok=True)
+            raise
+
+        await broadcast_message(message)
+        return {"message": message}
+    finally:
+        temporary_path.unlink(missing_ok=True)
+        await file.close()
+
+
+@app.get("/messages/attachment/{message_id}")
+def download_attachment(
+    message_id: str,
+    download: bool = False,
+    current_user: dict = Depends(get_current_user),
+):
+    message = database.return_message_by_id(message_id)
+    if not message or not message[3] or message[3] != f"/messages/attachment/{message[1]}":
+        raise HTTPException(status_code=404, detail="Attachment not found")
+
+    if message[7]:
+        allowed = bool(database.group_member(message[6], current_user["user_id"]))
+    else:
+        allowed = current_user["username"] in (message[5], message[6])
+    if not allowed:
+        raise HTTPException(status_code=403, detail="Not allowed to access this attachment")
+
+    path = MESSAGE_UPLOAD_DIR / Path(message_id).name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Attachment file not found")
+
+    media_type = message[4] if message[4] in {"image/jpeg", "image/png", "image/gif", "image/webp", "image/heic"} else "application/octet-stream"
+    disposition = "attachment" if download or media_type == "application/octet-stream" else "inline"
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=safe_attachment_name(message[2]),
+        content_disposition_type=disposition,
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox",
+        },
+    )
+
 @app.post("/messages")
 def send_message(
     message: SendMessageRequest,
@@ -724,12 +861,13 @@ def get_all_my_messages(current_user: dict = Depends(get_current_user)):
 def delete_message_by_rowid(rowid: int, current_user: dict = Depends(get_current_user)):
     if user_role(current_user) != "superadmin":
         raise HTTPException(status_code=403, detail="Superadmin access required")
-    database.delete_message_by_rowid(rowid)
+    remove_attachment_file(database.delete_message_by_rowid(rowid))
 
 @app.delete("/admin/messages")
 def delete_all_messages(current_user: dict = Depends(get_current_user)):
     require_superadmin(current_user)
-    database.delete_all_messages()
+    for message_id in database.delete_all_messages():
+        remove_attachment_file(message_id)
     return {"message":"All messages deleted"}
 
 @app.get("/me")

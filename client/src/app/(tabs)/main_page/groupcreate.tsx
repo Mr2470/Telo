@@ -1,17 +1,8 @@
-import MembershipRepair from "@/components/membershiprepair";
 import { useUsers } from "@/contex/usercontex";
-import {
-  findMembership,
-  findOrphanedMembership,
-  Group,
-  GroupMember,
-  mapCreatedGroup,
-  mapGroups,
-  mapMembers,
-} from "@/utils/groups";
+import { Group, mapCreatedGroup, mapGroups } from "@/utils/groups";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -24,23 +15,12 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getStoredUsername } from "../../../../script/auth/session";
 import Groups from "../../../../script/main/groups";
 
 type Mode = "create" | "join";
 
-type MembershipState = {
-  groups: Group[];
-  membership: GroupMember | null;
-  stale: GroupMember | null;
-};
-
-type RepairAction =
-  | { type: "join"; groupId: string }
-  | { type: "create"; name: string; description: string };
-
 /** Maps group API failures to messages that are true for this backend. */
-function groupError(error: unknown, action: "create" | "join" = "join"): string {
+function groupError(error: unknown): string {
   const status = (error as { status?: number })?.status;
   const detail = (error as { detail?: string | null })?.detail;
 
@@ -57,9 +37,7 @@ function groupError(error: unknown, action: "create" | "join" = "join"): string 
   }
 
   if (status === 500) {
-    return action === "create"
-      ? "The server couldn't create the group. Your account may already have a group; leave it first."
-      : "The server couldn't add you to this group. Try again.";
+    return "The server couldn't complete that group request. Try again.";
   }
 
   return "Couldn't reach Telo. Check your connection and try again.";
@@ -67,7 +45,7 @@ function groupError(error: unknown, action: "create" | "join" = "join"): string 
 
 export default function GroupCreatePage() {
   const insets = useSafeAreaInsets();
-  const { groups, groupsLoading, refreshGroups } = useUsers();
+  const { refreshGroups } = useUsers();
 
   const [mode, setMode] = useState<Mode>("create");
   const [name, setName] = useState("");
@@ -77,16 +55,7 @@ export default function GroupCreatePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // The backend can leave a membership row behind for a deleted group. That
-  // row is invisible in the group list but still blocks joins and creates, so
-  // the user gets a confirmation before it is removed.
-  const [staleMembership, setStaleMembership] = useState<GroupMember | null>(null);
-  const [pendingRepair, setPendingRepair] = useState<RepairAction | null>(null);
-  const [repairBusy, setRepairBusy] = useState(false);
-  const [repairError, setRepairError] = useState<string | null>(null);
-
-  const existingGroup: Group | null = groups.length > 0 ? groups[0] : null;
-  const busy = submitting || groupsLoading;
+  const busy = submitting;
 
   const goBack = () => {
     if (router.canGoBack()) {
@@ -113,35 +82,6 @@ export default function GroupCreatePage() {
     });
   };
 
-  /**
-   * Reads the account's real groups and all membership rows. Used before a
-   * create (the backend inserts the group row before the owner membership, so
-   * a doomed create would leave an empty group behind) and after a failed
-   * join to locate a membership whose group no longer exists.
-   */
-  const loadMembershipState = useCallback(async (): Promise<MembershipState | null> => {
-    const username = await getStoredUsername();
-
-    if (!username) {
-      return null;
-    }
-
-    const service = new Groups();
-    const [groupRows, memberRows] = await Promise.all([
-      service.get_my_groups(),
-      service.get_all_members(),
-    ]);
-
-    const loadedGroups = mapGroups(groupRows);
-    const members = mapMembers(memberRows);
-
-    return {
-      groups: loadedGroups,
-      membership: findMembership(members, username),
-      stale: findOrphanedMembership(members, loadedGroups, username),
-    };
-  }, []);
-
   const createGroup = async () => {
     const trimmedName = name.trim();
     const trimmedDescription = description.trim();
@@ -159,48 +99,6 @@ export default function GroupCreatePage() {
     setError(null);
 
     try {
-      // Check first: POST /groups creates the group row before adding the
-      // owner. If the owner membership is blocked, the failed request would
-      // otherwise leave an empty group on the backend.
-      let state: MembershipState | null = null;
-
-      try {
-        state = await loadMembershipState();
-      } catch (checkError) {
-        console.log("GROUP MEMBERSHIP CHECK ERROR:", checkError);
-      }
-
-      if (state?.stale) {
-        setPendingRepair({
-          type: "create",
-          name: trimmedName,
-          description: trimmedDescription,
-        });
-        setStaleMembership(state.stale);
-        setRepairError(null);
-        setError(
-          "Your account has an outdated membership for a group that no longer exists. Remove it to create this group.",
-        );
-
-        return;
-      }
-
-      if (state?.membership) {
-        const membership = state.membership;
-        const existing =
-          state.groups.find((group) => group.id === membership.groupId) ??
-          state.groups[0];
-
-        await refreshGroups();
-        setError(
-          existing
-            ? `This server allows one group per account. You're already in ${existing.name}; leave it before creating another group.`
-            : "This server allows one group per account, and your account already has a membership. Leave it before creating another group.",
-        );
-
-        return;
-      }
-
       const service = new Groups();
       const response = await service.create_group(
         trimmedName,
@@ -221,48 +119,7 @@ export default function GroupCreatePage() {
       openGroup(created);
     } catch (createError) {
       console.log("GROUP CREATE ERROR:", createError);
-
-      const status = (createError as { status?: number })?.status;
-
-      if (status === 500) {
-        try {
-          const state = await loadMembershipState();
-
-          if (state?.stale) {
-            setPendingRepair({
-              type: "create",
-              name: trimmedName,
-              description: trimmedDescription,
-            });
-            setStaleMembership(state.stale);
-            setRepairError(null);
-            setError(
-              "The server couldn't create the group because your account has a membership for a group that no longer exists. Remove it and try again.",
-            );
-
-            return;
-          }
-
-          if (state?.membership) {
-            const membership = state.membership;
-            const existing =
-              state.groups.find((group) => group.id === membership.groupId) ??
-              state.groups[0];
-
-            if (existing) {
-              setError(
-                `This server allows one group per account. You're already in ${existing.name}; leave it before creating another group.`,
-              );
-
-              return;
-            }
-          }
-        } catch (checkError) {
-          console.log("GROUP MEMBERSHIP CHECK ERROR:", checkError);
-        }
-      }
-
-      setError(groupError(createError, "create"));
+      setError(groupError(createError));
     } finally {
       setSubmitting(false);
     }
@@ -324,129 +181,9 @@ export default function GroupCreatePage() {
         }
       }
 
-      if (status === 500) {
-        try {
-          const state = await loadMembershipState();
-
-          if (state?.stale) {
-            setPendingRepair({ type: "join", groupId: trimmedId });
-            setStaleMembership(state.stale);
-            setRepairError(null);
-            setError(
-              "Your account has an outdated membership for a group that no longer exists. Remove it to join this group.",
-            );
-
-            return;
-          }
-
-          if (state?.membership) {
-            const membership = state.membership;
-            const existing =
-              state.groups.find((group) => group.id === membership.groupId) ??
-              state.groups[0];
-
-            if (existing) {
-              setError(
-                `This server allows one group per account. You're already in ${existing.name}; leave it before joining another group.`,
-              );
-
-              return;
-            }
-          }
-        } catch (detectError) {
-          console.log("GROUP MEMBERSHIP CHECK ERROR:", detectError);
-        }
-      }
-
       setError(groupError(joinError));
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const cancelRepair = () => {
-    if (repairBusy) {
-      return;
-    }
-
-    setStaleMembership(null);
-    setPendingRepair(null);
-    setRepairError(null);
-  };
-
-  const confirmRepair = async () => {
-    if (!staleMembership || !pendingRepair || repairBusy) {
-      return;
-    }
-
-    const action = pendingRepair;
-
-    setRepairBusy(true);
-    setRepairError(null);
-
-    try {
-      const service = new Groups();
-
-      // The row belongs to the signed-in account and its group is absent from
-      // GET /contacts/groups; no valid membership is touched.
-      await service.remove_member(
-        staleMembership.groupId,
-        staleMembership.userId,
-      );
-
-      if (action.type === "create") {
-        const response = await service.create_group(
-          action.name,
-          action.description,
-        );
-        const created = mapCreatedGroup(response?.group ?? response);
-
-        await refreshGroups();
-
-        setStaleMembership(null);
-        setPendingRepair(null);
-        setError(null);
-
-        if (created) {
-          openGroup(created);
-          return;
-        }
-
-        setError(
-          "The group was created, but the server didn't return it. Open it from the group list.",
-        );
-
-        return;
-      }
-
-      await service.join_group(action.groupId);
-      await refreshGroups();
-
-      const rows = await service.get_my_groups();
-      const joined = mapGroups(rows).find(
-        (group) => group.id === action.groupId,
-      );
-
-      setStaleMembership(null);
-      setPendingRepair(null);
-      setError(null);
-
-      if (joined) {
-        openGroup(joined);
-        return;
-      }
-
-      setGroupId("");
-      setError(
-        "You joined, but the server didn't list the group. Pull it up from the Groups section.",
-      );
-    } catch (repairFailure) {
-      console.log("GROUP MEMBERSHIP REPAIR ERROR:", repairFailure);
-      setRepairError(
-        groupError(repairFailure, action.type === "create" ? "create" : "join"),
-      );
-    } finally {
-      setRepairBusy(false);
     }
   };
 
@@ -517,38 +254,6 @@ export default function GroupCreatePage() {
           })}
         </View>
 
-        {existingGroup ? (
-          <View style={styles.noticeCard}>
-            <View style={styles.noticeIcon}>
-              <Ionicons name="information-circle" size={20} color="#CD84EA" />
-            </View>
-
-            <View style={styles.noticeBody}>
-              <Text style={styles.noticeTitle}>
-                You&apos;re already in {existingGroup.name}
-              </Text>
-
-              <Text style={styles.noticeText}>
-                This server keeps one group per account. Open your group, or
-                leave it first to create or join another.
-              </Text>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open my group"
-                onPress={() => openGroup(existingGroup)}
-                style={({ pressed }) => [
-                  styles.noticeButton,
-                  pressed && styles.noticeButtonPressed,
-                ]}
-              >
-                <Text style={styles.noticeButtonText}>Open group</Text>
-                <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
         {mode === "create" ? (
           <>
             <Text style={styles.label}>Group name</Text>
@@ -562,7 +267,7 @@ export default function GroupCreatePage() {
               placeholder="e.g. Weekend plans"
               placeholderTextColor="#777887"
               maxLength={60}
-              editable={!existingGroup && !submitting}
+              editable={!submitting}
             />
 
             <Text style={styles.counter}>{name.length}/60</Text>
@@ -580,7 +285,7 @@ export default function GroupCreatePage() {
               maxLength={200}
               multiline
               textAlignVertical="top"
-              editable={!existingGroup && !submitting}
+              editable={!submitting}
             />
 
             <Text style={styles.counter}>{description.length}/200</Text>
@@ -605,7 +310,7 @@ export default function GroupCreatePage() {
               placeholderTextColor="#777887"
               autoCapitalize="none"
               autoCorrect={false}
-              editable={!existingGroup && !submitting}
+              editable={!submitting}
             />
 
             <Text style={styles.help}>
@@ -622,12 +327,12 @@ export default function GroupCreatePage() {
           accessibilityLabel={
             mode === "create" ? "Create group" : "Join group"
           }
-          disabled={busy || Boolean(existingGroup)}
+          disabled={busy}
           onPress={mode === "create" ? createGroup : joinGroup}
           style={({ pressed }) => [
             styles.submitButton,
-            (busy || Boolean(existingGroup)) && styles.submitDisabled,
-            pressed && !busy && !existingGroup && styles.submitPressed,
+            busy && styles.submitDisabled,
+            pressed && !busy && styles.submitPressed,
           ]}
         >
           {submitting ? (
@@ -647,14 +352,6 @@ export default function GroupCreatePage() {
         </Pressable>
       </ScrollView>
 
-      <MembershipRepair
-        visible={staleMembership !== null}
-        action={pendingRepair?.type ?? "join"}
-        busy={repairBusy}
-        error={repairError}
-        onConfirm={confirmRepair}
-        onCancel={cancelRepair}
-      />
     </KeyboardAvoidingView>
   );
 }

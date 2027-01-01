@@ -10,6 +10,8 @@ import { dayKey, formatDayLabel } from "./datetime";
 export type ChatMessage = {
   id: string;
   content: string;
+  fileUrl: string | null;
+  fileType: string | null;
   sender: string;
   receiver: string;
   createdAt: string | null;
@@ -35,6 +37,8 @@ export function mapMessageRow(raw: unknown): ChatMessage | null {
   return {
     id,
     content: typeof raw[2] === "string" ? raw[2] : "",
+    fileUrl: optionalText(raw[3]),
+    fileType: optionalText(raw[4]),
     sender: typeof raw[5] === "string" ? raw[5] : "",
     receiver: typeof raw[6] === "string" ? raw[6] : "",
     createdAt: optionalText(raw[8]),
@@ -42,6 +46,27 @@ export function mapMessageRow(raw: unknown): ChatMessage | null {
     // Older rows predate the column, hence the undefined-safe read.
     replyTo: optionalText(raw[10]),
   };
+}
+
+export function mapRealtimeMessage(raw: unknown): ChatMessage | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+
+  const message = raw as Record<string, unknown>;
+  return mapMessageRow([
+    0,
+    message.id,
+    message.content,
+    message.file_url,
+    message.file_type,
+    message.sender,
+    message.receiver,
+    message.is_receiver_group,
+    message.created_at,
+    message.seen_at,
+    message.reply_to,
+  ]);
 }
 
 export function mapMessageRows(rows: unknown): ChatMessage[] {
@@ -78,6 +103,8 @@ export function hasSameMessages(
     if (
       a.id !== b.id ||
       a.content !== b.content ||
+      a.fileUrl !== b.fileUrl ||
+      a.fileType !== b.fileType ||
       a.seenAt !== b.seenAt ||
       a.replyTo !== b.replyTo ||
       a.createdAt !== b.createdAt

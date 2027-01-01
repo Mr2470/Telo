@@ -317,7 +317,12 @@ def delete_group_by_id(group_id):
         conn.execute("DELETE FROM group_members WHERE group_id = ?", (group_id,))
         conn.execute("DELETE FROM groups WHERE id = ?", (group_id,))
     with sqlite3.connect(MESSAGES_DB) as conn:
+        attachment_ids = [row[0] for row in conn.execute(
+            "SELECT id FROM messages WHERE receiver = ? AND is_receiver_group = 1 AND file_url IS NOT NULL",
+            (group_id,),
+        )]
         conn.execute("DELETE FROM messages WHERE receiver = ? AND is_receiver_group = 1", (group_id,))
+    return attachment_ids
 
 def return_groups_members_rowid(rowid):
     conn = sqlite3.connect(GROUPS_DB)
@@ -471,6 +476,12 @@ def send_message(message: dict):
 
     conn.close()
 
+def return_message_by_id(message_id: str):
+    with sqlite3.connect(MESSAGES_DB) as conn:
+        return conn.execute(
+            "SELECT rowid, * FROM messages WHERE id = ?", (message_id,)
+        ).fetchone()
+
 def return_all_messages_for(user_or_group_username):
     conn = sqlite3.connect(MESSAGES_DB)
     c = conn.cursor()
@@ -489,17 +500,16 @@ def return_group_messages(group_id):
         return conn.execute("SELECT rowid,* FROM messages WHERE receiver = ? AND is_receiver_group = 1 ORDER BY created_at", (group_id,)).fetchall()
 
 def delete_message_by_rowid(rowid):
-    conn = sqlite3.connect(MESSAGES_DB)
-    c = conn.cursor()
-
-    c.execute("DELETE FROM messages WHERE rowid = ?", (rowid,))
-    conn.commit()
-
-    conn.close()
+    with sqlite3.connect(MESSAGES_DB) as conn:
+        message = conn.execute("SELECT id, file_url FROM messages WHERE rowid = ?", (rowid,)).fetchone()
+        conn.execute("DELETE FROM messages WHERE rowid = ?", (rowid,))
+    return message[0] if message and message[1] else None
 
 def delete_all_messages():
     with sqlite3.connect(MESSAGES_DB) as conn:
+        attachment_ids = [row[0] for row in conn.execute("SELECT id FROM messages WHERE file_url IS NOT NULL")]
         conn.execute("DELETE FROM messages")
+    return attachment_ids
 
 def set_seen(message_id, seen_at):
     conn = sqlite3.connect(MESSAGES_DB)

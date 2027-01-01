@@ -8,8 +8,10 @@ import {
   buildChatList,
   ChatMessage,
   hasSameMessages,
+  mapRealtimeMessage,
   messagePreview,
 } from "@/utils/messages";
+import { pickAndSendAttachment, pickAndSendPhoto } from "@/utils/attachments";
 import { copyText } from "@/utils/clipboard";
 import { getProfilePhotoUrl } from "@/utils/profile";
 import { Ionicons } from "@expo/vector-icons";
@@ -203,7 +205,10 @@ export default function GroupChatPage() {
           const event = JSON.parse(data);
           if (event.type === "message" && event.message.receiver === groupId) {
             const msg = event.message;
-            setMessages((items) => items.some((item) => item.id === msg.id) ? items : [...items, {id:msg.id,content:msg.content,sender:msg.sender,receiver:msg.receiver,createdAt:msg.created_at,seenAt:null,replyTo:msg.reply_to ?? null}]);
+            const nextMessage = mapRealtimeMessage(msg);
+            if (nextMessage) {
+              setMessages((items) => items.some((item) => item.id === nextMessage.id) ? items : [...items, nextMessage]);
+            }
           }
           if (event.type === "typing") setTypingUsers((items) => event.typing ? [...new Set([...items,event.username])] : items.filter((name) => name !== event.username));
         };
@@ -278,6 +283,24 @@ export default function GroupChatPage() {
   }, []);
 
   const canSend = draft.trim().length > 0 && !sending;
+
+  const sendPickedAttachment = async (picker: typeof pickAndSendAttachment) => {
+    if (!groupId || sending) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      const sent = await picker(groupId, true);
+      if (sent) {
+        await loadMessages();
+        await refreshGroups();
+      }
+    } catch (error) {
+      const detail = (error as { detail?: string | null })?.detail;
+      setSendError(detail || (error instanceof Error ? error.message : "File not sent. Try again."));
+    } finally {
+      setSending(false);
+    }
+  };
 
   const sendMessage = async () => {
     if (!groupId) {
@@ -583,8 +606,11 @@ export default function GroupChatPage() {
                 }}
               >
                 <ChatBox
+                  id={message.id}
                   sender={message.sender}
                   content={message.content}
+                  fileUrl={message.fileUrl}
+                  fileType={message.fileType}
                   createdAt={message.createdAt}
                   seenAt={message.seenAt}
                   currentUsername={myUsername}
@@ -638,6 +664,24 @@ export default function GroupChatPage() {
               { marginBottom: 30 + insets.bottom },
             ]}
           >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose a photo"
+              disabled={sending}
+              style={styles.attachButton}
+              onPress={() => sendPickedAttachment(pickAndSendPhoto)}
+            >
+              <Ionicons name="image-outline" size={20} color={sending ? "#777785" : "#FFFFFF"} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Attach a file"
+              disabled={sending}
+              style={styles.attachButton}
+              onPress={() => sendPickedAttachment(pickAndSendAttachment)}
+            >
+              <Ionicons name="attach" size={21} color={sending ? "#777785" : "#FFFFFF"} />
+            </Pressable>
             <TextInput
               style={styles.input}
               placeholder="Message group..."
@@ -946,6 +990,14 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     color: "#FFFFFF",
     fontSize: 16,
+  },
+
+  attachButton: {
+    width: 36,
+    height: 40,
+    marginRight: 5,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   sendButton: {

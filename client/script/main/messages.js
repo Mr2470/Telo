@@ -147,6 +147,39 @@ export default class Messages {
     }
     return await response.json();
   }
+  async send_attachment(receiver, is_group, asset) {
+    const token = await AsyncStorage.getItem("access_token");
+    if (!token) {
+      console.log("NO ACCESS TOKEN");
+      return null;
+    }
+
+    const form = new FormData();
+    form.append("receiver", receiver);
+    form.append("is_group", String(is_group));
+    if (asset.file) {
+      form.append("file", asset.file, asset.name);
+    } else if (asset.uri.startsWith("blob:") || asset.uri.startsWith("data:")) {
+      const blob = await fetch(asset.uri).then((response) => response.blob());
+      form.append("file", blob, asset.name);
+    } else {
+      form.append("file", {
+        uri: asset.uri,
+        name: asset.name,
+        type: asset.mimeType || "application/octet-stream",
+      });
+    }
+
+    const response = await fetch(`${API_URL}/messages/attachment`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    if (!response.ok) {
+      throw await apiErrorFromResponse(response);
+    }
+    return await response.json();
+  }
   /**
    * Asks the server to mark a conversation as read.
    *
