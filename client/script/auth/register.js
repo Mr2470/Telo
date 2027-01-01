@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { router } from "expo-router";
-import { Alert } from "react-native";
+import { API_URL } from "../../src/utils/api";
+
 export default class RegisterUsr {
   constructor(username, password, con_password, emailaddr) {
     this.username = username;
@@ -8,31 +8,58 @@ export default class RegisterUsr {
     this.con_password = con_password;
     this.email = emailaddr;
   }
+
+  /**
+   * Creates the account and remembers the email for the verification screen.
+   * Returns `{ ok, message }`; the screen decides when to navigate.
+   */
   async register_usr_database() {
-    const data = {
-      username: this.username,
-      password: this.password,
-      email: this.email,
-    };
     if (this.con_password !== this.password) {
-      Alert.alert("Passwords do not match");
-      return;
+      return { ok: false, message: "Passwords do not match." };
     }
 
+    const data = {
+      username: this.username.trim().toLowerCase(),
+      password: this.password,
+      email: this.email.trim().toLowerCase(),
+    };
+
     try {
-      const response = await fetch("http://194.48.198.64:8080/signup", {
+      const response = await fetch(`${API_URL}/signup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(data),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Registration failed");
-      await AsyncStorage.setItem("userEmail", this.email);
-      router.push("/verification");
+
+      const text = await response.text();
+
+      if (!response.ok) {
+        let detail = "";
+
+        try {
+          detail = JSON.parse(text)?.detail ?? "";
+        } catch {
+          // Keep the generic message for non-JSON errors.
+        }
+
+        return {
+          ok: false,
+          message: detail || "Registration failed. Please try again.",
+        };
+      }
+
+      await AsyncStorage.setItem("userEmail", data.email);
+
+      return { ok: true };
     } catch (error) {
-      Alert.alert("Registration failed", error.message);
+      console.log("REGISTER ERROR:", error);
+
+      return {
+        ok: false,
+        message: "Couldn't reach Telo. Check your connection and try again.",
+      };
     }
   }
 }

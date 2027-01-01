@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import React, { useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   StyleSheet,
@@ -10,11 +12,44 @@ import {
 } from "react-native";
 import LoginVerification from "../../../script/auth/login";
 export default function LoginScreen() {
+  const insets = useSafeAreaInsets();
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const login = async () => {
+    if (submitting) {
+      return;
+    }
+
+    if (!username.trim() || !password) {
+      setError("Enter your username and password.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    const person = new LoginVerification(username, password);
+    const result = await person.verify();
+
+    setSubmitting(false);
+
+    if (!result?.ok) {
+      setError(result?.message ?? "Login failed. Please try again.");
+    }
+  };
+
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { height: 260 + insets.top, paddingTop: insets.top + 30 },
+        ]}
+      >
         <Image
           source={require("../../../public/logo3.png")}
           style={styles.logo}
@@ -32,8 +67,15 @@ export default function LoginScreen() {
             <TextInput
               style={styles.input_usr}
               placeholder="username"
+              placeholderTextColor="#8A8A8A"
               value={username}
-              onChangeText={setUsername}
+              onChangeText={(value) => {
+                setUsername(value);
+                setError(null);
+              }}
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!submitting}
             />
           </View>
         </View>
@@ -45,28 +87,39 @@ export default function LoginScreen() {
             <TextInput
               style={styles.input_pass}
               placeholder="Password"
+              placeholderTextColor="#8A8A8A"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(value) => {
+                setPassword(value);
+                setError(null);
+              }}
               secureTextEntry
+              autoCapitalize="none"
+              editable={!submitting}
+              onSubmitEditing={login}
             />
           </View>
         </View>
 
-        <Pressable onPress={() => router.push("/forgot-password")}>
-          <Text style={styles.forgot}>Forgot Password?</Text>
-        </Pressable>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
         <View style={styles.glow}>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Log in"
+            disabled={submitting}
             style={({ pressed }) => [
               styles.loginButton,
-              pressed && styles.buttonPressed,
+              submitting && styles.loginButtonDisabled,
+              pressed && !submitting && styles.buttonPressed,
             ]}
-            onPress={async () => {
-              const person = new LoginVerification(username, password);
-              await person.verify();
-            }}
+            onPress={login}
           >
-            <Text style={styles.loginButtonText}>Log In</Text>
+            {submitting ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.loginButtonText}>Log In</Text>
+            )}
           </Pressable>
         </View>
       </View>
@@ -105,8 +158,9 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    marginHorizontal: 35,
-    // marginTop: 0,
+    width: "86%",
+    maxWidth: 420,
+    alignSelf: "center",
     backgroundColor: "white",
     borderRadius: 8,
     padding: 20,
@@ -156,19 +210,26 @@ const styles = StyleSheet.create({
     height: 30,
     padding: 0,
     fontSize: 14,
+    // Android's system theme can supply a light default text colour, which is
+    // unreadable on this white card. Keep entered text explicit.
+    color: "#111111",
   },
   input_pass: {
     height: 30,
     padding: 0,
     fontSize: 14,
+    color: "#111111",
   },
 
-  forgot: {
-    textAlign: "right",
-    fontSize: 11,
-    color: "#243f78",
-    textDecorationLine: "underline",
-    marginBottom: 30,
+  error: {
+    marginBottom: 16,
+    color: "#B3261E",
+    fontSize: 13,
+    lineHeight: 18,
+  },
+
+  loginButtonDisabled: {
+    opacity: 0.65,
   },
   glow: {
     borderRadius: 14,

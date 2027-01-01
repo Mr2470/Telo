@@ -1,7 +1,18 @@
+import GroupRow from "@/components/grouprow";
 import Usr from "@/components/usr";
-import { router } from "expo-router";
-import React, { useState } from "react";
+import { useUsers } from "@/contex/usercontex";
 import {
+  Group,
+  groupMessages,
+  lastMessageOf,
+  sortGroupsByActivity,
+} from "@/utils/groups";
+import { ChatMessage } from "@/utils/messages";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -9,10 +20,22 @@ import {
   Text,
   View,
 } from "react-native";
-import { useUsers } from "../../../contex/usercontex";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Messages from "../../../../script/main/messages";
+
+const PREVIEW_INTERVAL_MS = 5000;
 
 export default function Main() {
-  const { users, groups, removeUser } = useUsers();
+  const {
+    users,
+    groups,
+    groupsLoading,
+    groupsError,
+    removeUser,
+    refreshGroups,
+  } = useUsers();
+
+  const insets = useSafeAreaInsets();
 
   const [selectedUser, setSelectedUser] = useState<{
     id: string;
@@ -20,109 +43,257 @@ export default function Main() {
     profile_photo: string;
   } | null>(null);
 
+  const [lastMessages, setLastMessages] = useState<
+    Record<string, ChatMessage | null>
+  >({});
+
+  const groupIds = useMemo(
+    () => groups.map((group) => group.id).join("|"),
+    [groups],
+  );
+
+  // The conversation list shows each group's latest message. The backend has
+  // no "last message" endpoint, so the (single, in practice) group feed is
+  // read while this screen is focused only.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      const loadPreviews = async () => {
+        await refreshGroups();
+
+        if (!groupIds) {
+          if (active) {
+            setLastMessages({});
+          }
+
+          return;
+        }
+
+        const messagesService = new Messages();
+        const entries = await Promise.all(
+          groupIds.split("|").map(async (id) => {
+            try {
+              const rows = await messagesService.get_group_msg(id);
+              const last = lastMessageOf(groupMessages(rows, id));
+
+              return [id, last] as const;
+            } catch (error) {
+              console.log("GROUP PREVIEW ERROR:", error);
+
+              return [id, null] as const;
+            }
+          }),
+        );
+
+        if (active) {
+          setLastMessages(Object.fromEntries(entries));
+        }
+      };
+
+      loadPreviews();
+
+      const interval = setInterval(loadPreviews, PREVIEW_INTERVAL_MS);
+
+      return () => {
+        active = false;
+        clearInterval(interval);
+      };
+    }, [groupIds, refreshGroups]),
+  );
+
+  const orderedGroups: Group[] = useMemo(
+    () => sortGroupsByActivity(groups, lastMessages),
+    [groups, lastMessages],
+  );
+
+  const openGroup = (group: Group) => {
+    router.push({
+      pathname: "/main_page/grouppage",
+      params: {
+        group_id: group.id,
+        name: group.name,
+        description: group.description,
+        profile_photo: group.photoUrl ?? "",
+        created_by: group.createdBy,
+        created_at: group.createdAt ?? "",
+        rowid: group.rowid !== null ? String(group.rowid) : "",
+      },
+    });
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: insets.top },
+        ]}
       >
-        <View style={styles.header}>
-          <View style={styles.teloContainer}>
-            <Text style={styles.teloLabel}>Telo</Text>
-            <Text style={styles.subtitle}>Messages & groups</Text>
-          </View>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.searchIconButton,
-              pressed && styles.searchPressed,
-            ]}
-            onPress={() => {
-              router.push("/main_page/search");
-            }}
-          >
-            <Text style={styles.searchIcon}>⌕</Text>
-          </Pressable>
-        </View>
-        <View style={styles.sectionHeader}>
-          <View style={styles.sectionTitleContainer}>
-            <View style={styles.sectionDot} />
-            <Text style={styles.sectionTitle}>Messages</Text>
-          </View>
-
-          <View style={styles.countBadge}>
-            <Text style={styles.userCount}>{users.length}</Text>
-          </View>
-        </View>
-        <View style={styles.body}>
-          {users.map((user) => (
-            <View key={user.id} style={styles.userItem}>
-              <Usr
-                profile_photo={user.profile_photo}
-                name={user.username}
-                onLongPress={() => setSelectedUser(user)}
-              />
+        <View style={styles.page}>
+          <View style={styles.header}>
+            <View style={styles.teloContainer}>
+              <Text style={styles.teloLabel}>Telo</Text>
+              <Text style={styles.subtitle}>Messages & groups</Text>
             </View>
-          ))}
-        </View>
-        <View style={styles.sectionHeader}>
-          <View style={styles.sectionTitleContainer}>
-            <View style={styles.groupDot} />
-            <Text style={styles.sectionTitle}>Groups</Text>
-          </View>
 
-          <View style={styles.countBadge}>
-            <Text style={styles.userCount}>{groups.length}</Text>
-          </View>
-        </View>
-
-        <View style={styles.body}>
-          {groups.map((group) => (
             <Pressable
-              key={group.id}
               style={({ pressed }) => [
-                styles.group,
-                pressed && styles.groupPressed,
+                styles.searchIconButton,
+                pressed && styles.searchPressed,
               ]}
-              onPress={() =>
-                router.push({
-                  pathname: "/main_page/grouppage",
-                  params: {
-                    group_id: group.id,
-                    name: group.name,
-                    profile_photo: group.profile_photo,
-                  },
-                })
-              }
+              accessibilityRole="button"
+              accessibilityLabel="Search people"
+              onPress={() => {
+                router.push("/main_page/search");
+              }}
             >
-              <View style={styles.groupIcon}>
-                <Text style={styles.groupIconText}>
-                  {group.name?.charAt(0)?.toUpperCase() || "G"}
-                </Text>
-              </View>
-
-              <View style={styles.groupInfo}>
-                <Text style={styles.groupName} numberOfLines={1}>
-                  {group.name}
-                </Text>
-
-                {group.description ? (
-                  <Text style={styles.groupDescription} numberOfLines={1}>
-                    {group.description}
-                  </Text>
-                ) : (
-                  <Text style={styles.groupDescription} numberOfLines={1}>
-                    Group
-                  </Text>
-                )}
-              </View>
-
-              <Text style={styles.groupArrow}>›</Text>
+              <Text style={styles.searchIcon}>⌕</Text>
             </Pressable>
-          ))}
+          </View>
+
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionTitleContainer}>
+              <View style={styles.sectionDot} />
+              <Text style={styles.sectionTitle}>Messages</Text>
+            </View>
+
+            <View style={styles.countBadge}>
+              <Text style={styles.userCount}>{users.length}</Text>
+            </View>
+          </View>
+
+          <View style={styles.body}>
+            {users.map((user) => (
+              <View key={user.id} style={styles.userItem}>
+                <Usr
+                  profile_photo={user.profile_photo}
+                  name={user.username}
+                  onLongPress={() => setSelectedUser(user)}
+                />
+              </View>
+            ))}
+
+            {users.length === 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Find people to message"
+                style={({ pressed }) => [
+                  styles.emptyCard,
+                  pressed && styles.emptyCardPressed,
+                ]}
+                onPress={() => router.push("/main_page/search")}
+              >
+                <Ionicons name="chatbubbles-outline" size={22} color="#A66CFF" />
+
+                <View style={styles.emptyBody}>
+                  <Text style={styles.emptyTitle}>No conversations yet</Text>
+                  <Text style={styles.emptyText}>
+                    Search for someone to start messaging.
+                  </Text>
+                </View>
+
+                <Ionicons name="chevron-forward" size={20} color="#777887" />
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionTitleContainer}>
+              <View style={styles.groupDot} />
+              <Text style={styles.sectionTitle}>Groups</Text>
+            </View>
+
+            <View style={styles.groupHeaderRight}>
+              <View style={styles.countBadge}>
+                <Text style={styles.userCount}>{groups.length}</Text>
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Create or join a group"
+                hitSlop={6}
+                style={({ pressed }) => [
+                  styles.addGroupButton,
+                  pressed && styles.addGroupPressed,
+                ]}
+                onPress={() => router.push("/main_page/groupcreate")}
+              >
+                <Ionicons name="add" size={20} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.body}>
+            {orderedGroups.map((group) => (
+              <GroupRow
+                key={group.id}
+                group={group}
+                lastMessage={lastMessages[group.id]}
+                onPress={() => openGroup(group)}
+              />
+            ))}
+
+            {groupsLoading && groups.length === 0 ? (
+              <View style={styles.groupsState}>
+                <ActivityIndicator size="small" color="#A66CFF" />
+              </View>
+            ) : null}
+
+            {!groupsLoading && groupsError && groups.length === 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading groups"
+                style={({ pressed }) => [
+                  styles.emptyCard,
+                  pressed && styles.emptyCardPressed,
+                ]}
+                onPress={refreshGroups}
+              >
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={22}
+                  color="#777887"
+                />
+
+                <View style={styles.emptyBody}>
+                  <Text style={styles.emptyTitle}>Couldn&apos;t load groups</Text>
+                  <Text style={styles.emptyText}>Tap to try again.</Text>
+                </View>
+
+                <Ionicons name="refresh" size={19} color="#777887" />
+              </Pressable>
+            ) : null}
+
+            {!groupsLoading && !groupsError && groups.length === 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Create or join a group"
+                style={({ pressed }) => [
+                  styles.emptyCard,
+                  pressed && styles.emptyCardPressed,
+                ]}
+                onPress={() => router.push("/main_page/groupcreate")}
+              >
+                <Ionicons name="people-outline" size={22} color="#A66CFF" />
+
+                <View style={styles.emptyBody}>
+                  <Text style={styles.emptyTitle}>Start a group</Text>
+                  <Text style={styles.emptyText}>
+                    Create one, or join with a group ID.
+                  </Text>
+                </View>
+
+                <Ionicons name="chevron-forward" size={20} color="#777887" />
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View style={styles.footer} />
         </View>
-        <View style={styles.footer}></View>
       </ScrollView>
+
       <Modal
         visible={selectedUser !== null}
         transparent
@@ -178,8 +349,16 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
+    width: "100%",
     paddingBottom: 40,
   },
+
+  page: {
+    width: "100%",
+    maxWidth: 780,
+    alignSelf: "center",
+  },
+
   header: {
     height: 125,
     paddingHorizontal: 24,
@@ -230,6 +409,7 @@ const styles = StyleSheet.create({
     fontSize: 30,
     marginTop: -3,
   },
+
   sectionHeader: {
     height: 56,
     paddingHorizontal: 24,
@@ -285,6 +465,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
+
+  groupHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  addGroupButton: {
+    width: 32,
+    height: 32,
+    marginLeft: 10,
+    borderRadius: 16,
+    backgroundColor: "#7627FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  addGroupPressed: {
+    backgroundColor: "#5F1FD6",
+    transform: [{ scale: 0.94 }],
+  },
+
   body: {
     paddingBottom: 8,
   },
@@ -292,12 +493,13 @@ const styles = StyleSheet.create({
   userItem: {
     paddingHorizontal: 8,
   },
-  group: {
+
+  emptyCard: {
     marginHorizontal: 16,
-    marginVertical: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    minHeight: 70,
+    marginTop: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    minHeight: 68,
     borderRadius: 18,
     backgroundColor: "#15141B",
     borderWidth: 1,
@@ -306,58 +508,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  groupPressed: {
+  emptyCardPressed: {
     backgroundColor: "#1D1A27",
-    transform: [{ scale: 0.985 }],
   },
 
-  groupIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
-    backgroundColor: "#7627FF",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#7627FF",
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-
-  groupIconText: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "800",
-  },
-
-  groupInfo: {
+  emptyBody: {
     flex: 1,
-    marginLeft: 13,
-    marginRight: 8,
+    marginHorizontal: 12,
   },
 
-  groupName: {
+  emptyTitle: {
     color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
   },
 
-  groupDescription: {
-    marginTop: 4,
+  emptyText: {
+    marginTop: 3,
     color: "#777584",
     fontSize: 12,
   },
 
-  groupArrow: {
-    color: "#666370",
-    fontSize: 28,
-    fontWeight: "300",
-    marginRight: 2,
+  groupsState: {
+    paddingVertical: 18,
+    alignItems: "center",
   },
+
   modalBackground: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.72)",
@@ -368,6 +544,7 @@ const styles = StyleSheet.create({
 
   panel: {
     width: "100%",
+    maxWidth: 420,
     padding: 22,
     paddingTop: 14,
     backgroundColor: "#1B1A22",
@@ -432,6 +609,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
   },
+
   footer: {
     height: 100,
   },

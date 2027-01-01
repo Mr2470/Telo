@@ -229,6 +229,10 @@ def get_all_users(current_user: dict = Depends(get_current_user)):
     require_superadmin(current_user)
     return database.get_all_users()
 
+@app.get("/users/public")
+def get_public_user_profiles(current_user: dict = Depends(get_current_user)):
+    return database.get_public_profiles()
+
 @app.get("/contacts")
 def get_all_my_contacts(
     current_user: dict = Depends(get_current_user)
@@ -434,7 +438,8 @@ def add_user_to_group(
 
 @app.delete("/groups/{group_id}/members/{user_id}")
 def remove_group_member(group_id: str, user_id: str, current_user: dict = Depends(get_current_user)):
-    require_group_admin(group_id, current_user)
+    if user_id != current_user["user_id"]:
+        require_group_admin(group_id, current_user)
     database.remove_group_member(group_id, user_id)
     return {"message":"Member removed"}
 
@@ -444,7 +449,7 @@ def get_group_members(group_id: str, current_user: dict = Depends(get_current_us
         database_member = database.group_member(group_id, current_user["user_id"])
         if not database_member:
             raise HTTPException(status_code=403, detail="Not a group member")
-    return [{"user_id":m[2],"username":m[3],"role":m[4]} for m in database.return_groups_members_group_id(group_id)]
+    return database.return_groups_members_group_id(group_id)
 
 @app.post("/groups")
 def create_group(
@@ -477,8 +482,7 @@ def get_all_groups(current_user: dict = Depends(get_current_user)):
 
 @app.get("/groups/members")
 def get_all_group_members(current_user: dict = Depends(get_current_user)):
-    require_superadmin(current_user)
-    return database.return_all_group_members()
+    return database.return_user_group_members(current_user["user_id"])
 
 @app.delete("/groups/{group_id}")
 def delete_group(group_id: str, current_user: dict = Depends(get_current_user)):

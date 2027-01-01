@@ -93,6 +93,10 @@ def get_public_users(query=""):
     with sqlite3.connect(USERS_DB) as conn:
         return conn.execute("SELECT id, username, profile_photo_url FROM users WHERE username LIKE ? LIMIT 30", (query + "%",)).fetchall()
 
+def get_public_profiles():
+    with sqlite3.connect(USERS_DB) as conn:
+        return [{"id":r[0],"username":r[1],"profile_photo_url":r[2],"created_at":r[3],"biography":r[4]} for r in conn.execute("SELECT id,username,profile_photo_url,created_at,biography FROM users")]
+
 def search_groups(query=""):
     with sqlite3.connect(GROUPS_DB) as conn:
         return conn.execute("SELECT rowid,* FROM groups WHERE id = ? OR name LIKE ? LIMIT 30", (query, "%" + query + "%")).fetchall()
@@ -269,6 +273,10 @@ def return_all_group_members():
     conn.close()
 
     return members
+
+def return_user_group_members(user_id):
+    with sqlite3.connect(GROUPS_DB) as conn:
+        return conn.execute("SELECT rowid,* FROM group_members WHERE user_id = ?", (user_id,)).fetchall()
 
 def group_member(group_id, user_id):
     with sqlite3.connect(GROUPS_DB) as conn:
