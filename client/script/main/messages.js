@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { File } from "expo-file-system";
 import { API_URL, apiErrorFromResponse } from "../../src/utils/api";
 
 /**
@@ -163,11 +164,7 @@ export default class Messages {
       const blob = await fetch(asset.uri).then((response) => response.blob());
       form.append("file", blob, asset.name);
     } else {
-      form.append("file", {
-        uri: asset.uri,
-        name: asset.name,
-        type: asset.mimeType || "application/octet-stream",
-      });
+      form.append("file", new File(asset.uri));
     }
 
     const response = await fetch(`${API_URL}/messages/attachment`, {
